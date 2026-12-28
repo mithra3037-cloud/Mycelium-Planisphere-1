@@ -68,7 +68,7 @@
     state.width = window.innerWidth;
     state.height = window.innerHeight;
     state.cx = state.width * 0.5;
-    state.cy = state.height * 0.52;
+    state.cy = state.height * 0.5;
     state.planisphereRadius = Math.min(state.width, state.height) * 0.39;
     state.maxLinkDistance = Math.max(170, state.planisphereRadius * 0.88);
     renderer.resize(state.width, state.height);

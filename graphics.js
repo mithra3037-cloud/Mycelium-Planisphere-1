@@ -444,59 +444,161 @@
       ctx.save();
       ctx.translate(cx, cy);
 
-      // Subtle inner disk sheen
-      const disk = ctx.createRadialGradient(0, 0, 10, 0, 0, radius);
-      disk.addColorStop(0, "rgba(25, 58, 66, 0.28)");
-      disk.addColorStop(0.75, "rgba(12, 28, 34, 0.2)");
-      disk.addColorStop(1, "rgba(212, 176, 106, 0.08)");
+      // Outer celestial halo for crisp center-screen visibility
+      const outerHalo = ctx.createRadialGradient(0, 0, radius * 0.82, 0, 0, radius * 1.18);
+      outerHalo.addColorStop(0, "rgba(176, 136, 249, 0.24)");
+      outerHalo.addColorStop(0.55, "rgba(94, 242, 214, 0.12)");
+      outerHalo.addColorStop(1, "rgba(12, 10, 36, 0)");
+      ctx.fillStyle = outerHalo;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Deep indigo & violet planisphere glass disk
+      const disk = ctx.createRadialGradient(0, 0, 8, 0, 0, radius);
+      disk.addColorStop(0, "rgba(56, 36, 108, 0.58)");
+      disk.addColorStop(0.58, "rgba(24, 20, 68, 0.52)");
+      disk.addColorStop(0.92, "rgba(16, 14, 48, 0.62)");
+      disk.addColorStop(1, "rgba(212, 176, 106, 0.22)");
       ctx.fillStyle = disk;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating astrolabe rings & degree ticks
+      // Rotating astrolabe rings, constellation symbols, star points & dormant hyphae pathways
       ctx.save();
       ctx.rotate(angle);
 
-      const rings = [radius, radius * 0.72, radius * 0.44];
-      rings.forEach((r, idx) => {
-        ctx.strokeStyle = idx === 0 ? "rgba(212, 176, 106, 0.48)" : "rgba(212, 176, 106, 0.18)";
-        ctx.lineWidth = idx === 0 ? 1.8 : 1;
+      // Concentric glowing brass & arcane rings
+      const rings = [
+        { r: radius, color: "rgba(212, 176, 106, 0.82)", width: 2.4, glow: "#d4b06a", blur: 14 },
+        { r: radius * 0.88, color: "rgba(176, 136, 249, 0.42)", width: 1.2, glow: "#b088f9", blur: 8 },
+        { r: radius * 0.72, color: "rgba(212, 176, 106, 0.36)", width: 1.4, glow: null, blur: 0 },
+        { r: radius * 0.46, color: "rgba(94, 242, 214, 0.32)", width: 1.2, glow: "#5ef2d6", blur: 8 },
+      ];
+      rings.forEach((ring) => {
+        ctx.save();
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = ring.width;
+        if (ring.glow) {
+          ctx.shadowColor = ring.glow;
+          ctx.shadowBlur = ring.blur;
+        }
         ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.arc(0, 0, ring.r, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       });
 
       // Outer degree ticks
       for (let i = 0; i < 72; i++) {
         const a = (i / 72) * Math.PI * 2;
         const major = i % 6 === 0;
-        const r1 = radius - (major ? 12 : 5);
+        const r1 = radius - (major ? 14 : 6);
         const r2 = radius + (major ? 4 : 0);
-        ctx.strokeStyle = major ? "rgba(212, 176, 106, 0.65)" : "rgba(212, 176, 106, 0.22)";
-        ctx.lineWidth = major ? 1.5 : 1;
+        ctx.strokeStyle = major ? "rgba(255, 224, 152, 0.85)" : "rgba(212, 176, 106, 0.32)";
+        ctx.lineWidth = major ? 1.8 : 1;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
         ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
         ctx.stroke();
       }
 
-      // Faint cardinal meridians
-      ctx.strokeStyle = "rgba(94, 242, 214, 0.08)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * -radius, Math.sin(a) * -radius);
-        ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
-        ctx.stroke();
+      // Constellation symbols around the outer brass band
+      const symbols = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
+      ctx.save();
+      ctx.font = `${Math.max(11, Math.round(radius * 0.068))}px Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(255, 224, 156, 0.82)";
+      ctx.shadowColor = "#ffd479";
+      ctx.shadowBlur = 8;
+      for (let i = 0; i < symbols.length; i++) {
+        const a = (i / symbols.length) * Math.PI * 2 + Math.PI / 12;
+        const sr = radius * 0.94;
+        const sx = Math.cos(a) * sr;
+        const sy = Math.sin(a) * sr;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(symbols[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Interconnected dormant hyphae pathways etched across the planisphere
+      const webNodes = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        webNodes.push({ x: Math.cos(a) * radius * 0.46, y: Math.sin(a) * radius * 0.46 });
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.14;
+        webNodes.push({ x: Math.cos(a) * radius * 0.72, y: Math.sin(a) * radius * 0.72 });
       }
 
+      ctx.save();
+      const webPulse = 0.22 + 0.12 * Math.sin(time * 1.4);
+      ctx.strokeStyle = `rgba(176, 136, 249, ${webPulse.toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      ctx.shadowColor = "#b088f9";
+      ctx.shadowBlur = 6;
+      // Inner ring hyphae connections
+      for (let i = 0; i < 8; i++) {
+        const p1 = webNodes[i];
+        const p2 = webNodes[(i + 1) % 8];
+        const mx = (p1.x + p2.x) * 0.42;
+        const my = (p1.y + p2.y) * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(p1.x * 0.52 - p1.y * 0.12, p1.y * 0.52 + p1.x * 0.12, p1.x, p1.y);
+        ctx.moveTo(p1.x, p1.y);
+        ctx.quadraticCurveTo(mx, my, p2.x, p2.y);
+        ctx.stroke();
+      }
+      // Cross-ring mycelial bridges to outer star points
+      for (let i = 0; i < 12; i++) {
+        const outer = webNodes[8 + i];
+        const inner = webNodes[Math.floor((i * 8) / 12) % 8];
+        const nextOuter = webNodes[8 + ((i + 1) % 12)];
+        ctx.beginPath();
+        ctx.moveTo(inner.x, inner.y);
+        ctx.quadraticCurveTo(
+          (inner.x + outer.x) * 0.52,
+          (inner.y + outer.y) * 0.52,
+          outer.x,
+          outer.y
+        );
+        if (i % 2 === 0) {
+          ctx.moveTo(outer.x, outer.y);
+          ctx.lineTo(nextOuter.x, nextOuter.y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Glowing star points at every web intersection
+      ctx.save();
+      for (let i = 0; i < webNodes.length; i++) {
+        const pt = webNodes[i];
+        const twinkle = 0.55 + 0.45 * Math.sin(time * 2.4 + i * 1.1);
+        const r = (i < 8 ? 2.6 : 3.2) * (0.85 + 0.2 * twinkle);
+        ctx.fillStyle = i % 2 === 0 ? "#a9f9ea" : "#e5ccff";
+        ctx.shadowColor = i % 2 === 0 ? "#5ef2d6" : "#b088f9";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
       // Slow counter-breathing inner rune arc
-      ctx.strokeStyle = "rgba(94, 242, 214, 0.18)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(94, 242, 214, 0.32)";
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = "#5ef2d6";
+      ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.22, time * 0.2, time * 0.2 + Math.PI * 1.3);
+      ctx.arc(0, 0, radius * 0.22, time * 0.25, time * 0.25 + Math.PI * 1.35);
       ctx.stroke();
 
       ctx.restore();
