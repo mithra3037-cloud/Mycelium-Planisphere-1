@@ -51,6 +51,30 @@
       </div>
     </header>
 
+    <!-- Live Objective & Instruction Panel (shown during gameplay) -->
+    <aside id="objectivePanel" class="objective-panel hidden" aria-label="Level Objectives">
+      <div class="obj-title">OBJECTIVES</div>
+      <div id="objSpores" class="obj-item">○ Link Spores <span id="objSporesCount">0/4</span></div>
+      <div id="objMatch" class="obj-item">○ Align Star Wheel</div>
+      <div class="obj-hint">←/→ Rotate • Drag to Link • Avoid red spores</div>
+    </aside>
+
+    <!-- Level 1 Introduction Screen -->
+    <div id="levelIntroOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="crest">✦</div>
+        <h2 class="title-sm">Level 1: Spore Awakening</h2>
+        <p class="subtitle">Master the underground fungal chamber before the 2-minute countdown expires.</p>
+        <ul class="instructions">
+          <li><strong>Wheel Rotation:</strong> Use <kbd>←</kbd>/<kbd>→</kbd>, <kbd>A</kbd>/<kbd>D</kbd>, rim-drag, or scroll wheel to turn the star wheel.</li>
+          <li><strong>Constellation Matching:</strong> Align the wheel pointer with the glowing <em>golden diamond beacon</em>.</li>
+          <li><strong>Move Refunds:</strong> Every exact constellation match refunds all wheel moves spent on that alignment.</li>
+          <li><strong>Spore Avoidance:</strong> Do not link into pulsing <em>crimson dormant spores</em> or you lose a life.</li>
+        </ul>
+        <button id="beginLevelBtn" class="primary-btn" type="button">Start Level 1</button>
+      </div>
+    </div>
+
     <!-- Subtle bottom hint during play -->
     <div id="playHint" class="play-hint hidden">
       Drag from any lit node to link spores &nbsp;•&nbsp; A/D or ←/→ to rotate ring &nbsp;•&nbsp; Space for Pulse

@@ -28,6 +28,11 @@
   const pauseBtn = document.getElementById("pauseBtn");
 
   const titleOverlay = document.getElementById("titleOverlay");
+  const levelIntroOverlay = document.getElementById("levelIntroOverlay");
+  const objectivePanel = document.getElementById("objectivePanel");
+  const objSporesEl = document.getElementById("objSpores");
+  const objSporesCountEl = document.getElementById("objSporesCount");
+  const objMatchEl = document.getElementById("objMatch");
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const exitOverlay = document.getElementById("exitOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
@@ -241,11 +246,13 @@
 
     spawnCycle(1);
     titleOverlay.classList.add("hidden");
+    levelIntroOverlay.classList.add("hidden");
     instructionsOverlay.classList.add("hidden");
     exitOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
+    objectivePanel.classList.remove("hidden");
     playHint.classList.remove("hidden");
     updateHUD();
   }
@@ -275,6 +282,7 @@
     bestScoreTitle.textContent = state.bestScore;
 
     hud.classList.add("hidden");
+    objectivePanel.classList.add("hidden");
     playHint.classList.add("hidden");
     gameOverOverlay.classList.remove("hidden");
   }
@@ -368,6 +376,15 @@
     scoreEl.textContent = state.score;
     nodesEl.textContent = `${connected}/${total}`;
     constellationFill.style.width = `${pct}%`;
+
+    // Live objective panel progress
+    objSporesCountEl.textContent = `${connected}/${total}`;
+    const sporesDone = connected >= total;
+    objSporesEl.classList.toggle("done", sporesDone);
+    objSporesEl.firstChild.textContent = sporesDone ? "✓ Link Spores " : "○ Link Spores ";
+
+    objMatchEl.classList.toggle("done", state.aligned);
+    objMatchEl.textContent = state.aligned ? "✓ Align Star Wheel (Matched!)" : "○ Align Star Wheel";
 
     if (state.combo > 1) {
       comboBadge.textContent = `x${state.combo}`;
@@ -737,7 +754,11 @@
   });
 
   // UI Buttons
-  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("startBtn").addEventListener("click", () => {
+    titleOverlay.classList.add("hidden");
+    levelIntroOverlay.classList.remove("hidden");
+  });
+  document.getElementById("beginLevelBtn").addEventListener("click", startGame);
   document.getElementById("instructionsBtn").addEventListener("click", () => {
     titleOverlay.classList.add("hidden");
     instructionsOverlay.classList.remove("hidden");
