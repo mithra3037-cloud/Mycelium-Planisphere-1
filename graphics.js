@@ -102,14 +102,20 @@
       const cy = state.cy;
       const radius = state.planisphereRadius;
 
-      // 1. Deep dark blue & violet cavern sky/atmosphere (Level 1 uses a serene teal-indigo chamber)
+      // 1. Deep dark blue & violet cavern sky/atmosphere (distinct chamber palette per level)
       const isLevel1 = state.cycle === 1;
+      const isLevel2 = state.cycle === 2;
       const bg = ctx.createRadialGradient(cx, cy * 0.92, radius * 0.12, cx, cy, Math.max(w, h) * 0.82);
       if (isLevel1) {
         bg.addColorStop(0, "#1c2b56");
         bg.addColorStop(0.4, "#121a3f");
         bg.addColorStop(0.75, "#0a0e29");
         bg.addColorStop(1, "#050716");
+      } else if (isLevel2) {
+        bg.addColorStop(0, "#351654");
+        bg.addColorStop(0.4, "#1e0d3d");
+        bg.addColorStop(0.75, "#100726");
+        bg.addColorStop(1, "#060312");
       } else {
         bg.addColorStop(0, "#241645");
         bg.addColorStop(0.38, "#151034");

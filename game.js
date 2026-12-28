@@ -188,6 +188,65 @@
       return;
     }
 
+    if (cycleNum === 2) {
+      // Level 2: Deeper subterranean grove with two split constellation lanes & 3 dormant obstacles
+      state.timeLeft = 120;
+      state.movesLeft = 12;
+      state.targetAngle = state.ringAngle - 0.85;
+      // Inner lane (3 spores)
+      const innerAngles = [-Math.PI * 0.6, 0, Math.PI * 0.6];
+      innerAngles.forEach((baseAngle, i) => {
+        state.nodes.push({
+          id: i + 1,
+          isCore: false,
+          isHazard: false,
+          connected: false,
+          angle: baseAngle,
+          distRatio: 0.42,
+          x: 0,
+          y: 0,
+          radius: 9.5,
+          phase: i * 1.1,
+        });
+      });
+      // Outer lane (4 spores)
+      const outerAngles = [-Math.PI * 0.8, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.8];
+      outerAngles.forEach((baseAngle, i) => {
+        state.nodes.push({
+          id: 4 + i,
+          isCore: false,
+          isHazard: false,
+          connected: false,
+          angle: baseAngle,
+          distRatio: 0.76,
+          x: 0,
+          y: 0,
+          radius: 9.5,
+          phase: i * 0.8 + 0.5,
+        });
+      });
+      // 3 dormant spore obstacles positioned at split hyphae dead-ends
+      const hazardAngles = [-Math.PI * 0.5, Math.PI * 0.5, Math.PI];
+      hazardAngles.forEach((hAngle, h) => {
+        state.nodes.push({
+          id: 8 + h,
+          isCore: false,
+          isHazard: true,
+          triggered: false,
+          connected: false,
+          angle: hAngle,
+          distRatio: h === 2 ? 0.6 : 0.82,
+          x: 0,
+          y: 0,
+          radius: 10.5,
+          phase: h * 1.4,
+        });
+      });
+      updateNodePositions();
+      updateHUD();
+      return;
+    }
+
     const sporeCount = Math.min(5 + cycleNum, 11);
     state.movesLeft = sporeCount + 4;
     state.targetAngle = (Math.random() * 1.4 + 0.5) * (Math.random() > 0.5 ? 1 : -1) + state.ringAngle;
