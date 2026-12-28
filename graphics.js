@@ -174,12 +174,13 @@
         ctx.restore();
       }
 
-      // 5. Connected mycelium hyphae links
+      // 5. Connected mycelium hyphae links (brighten dynamically when rotating the wheel)
+      const wheelBoost = state.wheelFeedback || 0;
       for (const edge of state.edges) {
         const a = state.nodes[edge.from];
         const b = state.nodes[edge.to];
         if (!a || !b) continue;
-        this._drawHypha(ctx, a, b, edge.curve, edge.age, time, true);
+        this._drawHypha(ctx, a, b, edge.curve, edge.age, time, wheelBoost);
       }
 
       // 6. Active drag tendril preview
@@ -746,7 +747,7 @@
       ctx.restore();
     }
 
-    _drawHypha(ctx, a, b, curveOffset, age, time) {
+    _drawHypha(ctx, a, b, curveOffset, age, time, wheelBoost = 0) {
       const mx = (a.x + b.x) * 0.5;
       const my = (a.y + b.y) * 0.5;
       const dx = b.x - a.x;
@@ -758,35 +759,47 @@
       const cpx = mx + nx * (curveOffset + sway);
       const cpy = my + ny * (curveOffset + sway);
 
-      const glow = 0.55 + 0.35 * Math.sin(time * 3 + age * 2);
+      const glow = 0.65 + 0.35 * Math.sin(time * 3 + age * 2);
+      const auraAlpha = Math.min(0.92, 0.3 + glow * 0.28 + wheelBoost * 0.34);
 
       ctx.save();
       ctx.lineCap = "round";
-      ctx.strokeStyle = `rgba(94, 242, 214, ${(0.22 + glow * 0.25).toFixed(3)})`;
-      ctx.lineWidth = 6.5;
-      ctx.shadowColor = "#5ef2d6";
-      ctx.shadowBlur = 14;
+
+      // Wide outer bioluminescent aura (shifts brighter cyan-gold when wheel rotates)
+      ctx.strokeStyle =
+        wheelBoost > 0.1
+          ? `rgba(128, 255, 232, ${auraAlpha.toFixed(3)})`
+          : `rgba(94, 242, 214, ${auraAlpha.toFixed(3)})`;
+      ctx.lineWidth = 7 + wheelBoost * 4.5;
+      ctx.shadowColor = wheelBoost > 0.1 ? "#80ffe8" : "#5ef2d6";
+      ctx.shadowBlur = 16 + wheelBoost * 16;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
       ctx.stroke();
 
-      ctx.strokeStyle = "#b7fff0";
-      ctx.lineWidth = 2;
-      ctx.shadowBlur = 0;
+      // Secondary violet-cyan core edge for crisp contrast against dark cavern
+      ctx.strokeStyle = wheelBoost > 0.1 ? "#fff4c2" : "#c8fff3";
+      ctx.lineWidth = 2.4 + wheelBoost * 1.1;
+      ctx.shadowBlur = 6;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
       ctx.stroke();
 
-      // Traveling nutrient bead along the hypha
-      const t = (time * 0.55 + age) % 1;
-      const bx = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cpx + t * t * b.x;
-      const by = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cpy + t * t * b.y;
-      ctx.fillStyle = "#ffd479";
-      ctx.beginPath();
-      ctx.arc(bx, by, 2.4, 0, Math.PI * 2);
-      ctx.fill();
+      // Traveling nutrient beads along the hypha (faster when wheel rotates)
+      const beadSpeed = 0.55 + wheelBoost * 0.9;
+      for (let i = 0; i < (wheelBoost > 0.15 ? 2 : 1); i++) {
+        const t = (time * beadSpeed + age + i * 0.5) % 1;
+        const bx = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cpx + t * t * b.x;
+        const by = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cpy + t * t * b.y;
+        ctx.fillStyle = wheelBoost > 0.15 ? "#ffffff" : "#ffd479";
+        ctx.shadowColor = "#ffd479";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.8 + wheelBoost * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
