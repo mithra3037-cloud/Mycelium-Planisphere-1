@@ -1,0 +1,511 @@
+// game.js — Core game logic and state loop for Mycelium Planisphere
+
+(function () {
+  const BEST_KEY = "mycelium_planisphere_best_v1";
+
+  const canvas = document.getElementById("gameCanvas");
+  const hud = document.getElementById("hud");
+  const playHint = document.getElementById("playHint");
+  const scoreEl = document.getElementById("scoreValue");
+  const cycleEl = document.getElementById("cycleValue");
+  const nodesEl = document.getElementById("nodesValue");
+  const pulseFill = document.getElementById("pulseFill");
+  const vitalityFill = document.getElementById("vitalityFill");
+  const comboBadge = document.getElementById("comboBadge");
+  const muteBtn = document.getElementById("muteBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+
+  const titleOverlay = document.getElementById("titleOverlay");
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const bestScoreTitle = document.getElementById("bestScoreTitle");
+  const finalScore = document.getElementById("finalScore");
+  const finalBest = document.getElementById("finalBest");
+  const finalCycle = document.getElementById("finalCycle");
+  const finalLinks = document.getElementById("finalLinks");
+
+  const sound = new window.SoundEngine();
+  const renderer = new window.GraphicsRenderer(canvas);
+
+  const state = {
+    mode: "title", // 'title' | 'playing' | 'paused' | 'gameover'
+    width: window.innerWidth,
+    height: window.innerHeight,
+    cx: window.innerWidth / 2,
+    cy: window.innerHeight / 2,
+    planisphereRadius: 240,
+    maxLinkDistance: 210,
+    ringAngle: 0,
+    score: 0,
+    bestScore: parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0,
+    cycle: 1,
+    linksWoven: 0,
+    combo: 0,
+    comboTimer: 0,
+    pulseCharge: 100,
+    vitality: 100,
+    blightTimer: 0,
+    nodes: [],
+    edges: [],
+    blights: [],
+    pulseWaves: [],
+    particles: [],
+    popups: [],
+    keys: {},
+    drag: {
+      active: false,
+      fromNode: null,
+      hoverNode: null,
+      x: 0,
+      y: 0,
+    },
+  };
+
+  let lastTime = performance.now();
+  let elapsed = 0;
+
+  function resize() {
+    state.width = window.innerWidth;
+    state.height = window.innerHeight;
+    state.cx = state.width * 0.5;
+    state.cy = state.height * 0.52;
+    state.planisphereRadius = Math.min(state.width, state.height) * 0.39;
+    state.maxLinkDistance = Math.max(170, state.planisphereRadius * 0.88);
+    renderer.resize(state.width, state.height);
+    updateNodePositions();
+  }
+
+  function updateNodePositions() {
+    for (const n of state.nodes) {
+      if (n.isCore) {
+        n.x = state.cx;
+        n.y = state.cy;
+      } else {
+        const a = n.angle + state.ringAngle;
+        n.x = state.cx + Math.cos(a) * n.distRatio * state.planisphereRadius;
+        n.y = state.cy + Math.sin(a) * n.distRatio * state.planisphereRadius;
+      }
+    }
+  }
+
+  function spawnCycle(cycleNum) {
+    state.nodes = [];
+    state.edges = [];
+    state.blights = [];
+
+    // Core nexus at center
+    state.nodes.push({
+      id: 0,
+      isCore: true,
+      connected: true,
+      angle: 0,
+      distRatio: 0,
+      x: state.cx,
+      y: state.cy,
+      radius: 14,
+      phase: 0,
+    });
+
+    const sporeCount = Math.min(5 + cycleNum, 11);
+    for (let i = 0; i < sporeCount; i++) {
+      const baseAngle = (i / sporeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+      const distRatio = i % 2 === 0 ? 0.42 + Math.random() * 0.16 : 0.7 + Math.random() * 0.22;
+      state.nodes.push({
+        id: i + 1,
+        isCore: false,
+        connected: false,
+        angle: baseAngle,
+        distRatio,
+        x: 0,
+        y: 0,
+        radius: 9.5,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    updateNodePositions();
+    updateHUD();
+  }
+
+  function startGame() {
+    sound.init();
+    state.mode = "playing";
+    state.score = 0;
+    state.cycle = 1;
+    state.linksWoven = 0;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.pulseCharge = 100;
+    state.vitality = 100;
+    state.blightTimer = 2.6;
+    state.pulseWaves = [];
+    state.particles = [];
+    state.popups = [];
+    state.drag.active = false;
+    state.drag.fromNode = null;
+
+    spawnCycle(1);
+    titleOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
+    gameOverOverlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    playHint.classList.remove("hidden");
+    updateHUD();
+  }
+
+  function togglePause() {
+    if (state.mode === "playing") {
+      state.mode = "paused";
+      pauseOverlay.classList.remove("hidden");
+    } else if (state.mode === "paused") {
+      state.mode = "playing";
+      pauseOverlay.classList.add("hidden");
+      lastTime = performance.now();
+    }
+  }
+
+  function endGame() {
+    state.mode = "gameover";
+    sound.playGameOver();
+    if (state.score > state.bestScore) {
+      state.bestScore = state.score;
+      localStorage.setItem(BEST_KEY, String(state.bestScore));
+    }
+    finalScore.textContent = state.score;
+    finalBest.textContent = state.bestScore;
+    finalCycle.textContent = state.cycle;
+    finalLinks.textContent = state.linksWoven;
+    bestScoreTitle.textContent = state.bestScore;
+
+    hud.classList.add("hidden");
+    playHint.classList.add("hidden");
+    gameOverOverlay.classList.remove("hidden");
+  }
+
+  function triggerPulse() {
+    if (state.mode !== "playing" || state.pulseCharge < 100) return;
+    state.pulseCharge = 0;
+    sound.playPulse();
+    state.pulseWaves.push({ r: 16, alpha: 1 });
+
+    let cleared = 0;
+    for (let i = state.blights.length - 1; i >= 0; i--) {
+      const b = state.blights[i];
+      spawnParticles(b.x, b.y, "#ff5e78", 10);
+      state.blights.splice(i, 1);
+      cleared++;
+    }
+    if (cleared > 0) {
+      const bonus = cleared * 40;
+      state.score += bonus;
+      spawnPopup(state.cx, state.cy - 28, `+${bonus} PULSE`, "#5ef2d6");
+    }
+    updateHUD();
+  }
+
+  function spawnBlight() {
+    const angle = Math.random() * Math.PI * 2;
+    const spawnDist = state.planisphereRadius + 46;
+    state.blights.push({
+      x: state.cx + Math.cos(angle) * spawnDist,
+      y: state.cy + Math.sin(angle) * spawnDist,
+      speed: 34 + state.cycle * 5.5,
+      radius: 10,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 35 + Math.random() * 95;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: 2 + Math.random() * 2.5,
+        color,
+        life: 1,
+      });
+    }
+  }
+
+  function spawnPopup(x, y, text, color) {
+    state.popups.push({ x, y, text, color, life: 1 });
+  }
+
+  function getConnectedCount() {
+    let count = 0;
+    for (const n of state.nodes) {
+      if (!n.isCore && n.connected) count++;
+    }
+    return count;
+  }
+
+  function getTotalSpores() {
+    return Math.max(0, state.nodes.length - 1);
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = state.score;
+    cycleEl.textContent = state.cycle;
+    nodesEl.textContent = `${getConnectedCount()}/${getTotalSpores()}`;
+    pulseFill.style.width = `${Math.min(100, Math.round(state.pulseCharge))}%`;
+    vitalityFill.style.width = `${Math.max(0, Math.round(state.vitality))}%`;
+
+    if (state.combo > 1) {
+      comboBadge.textContent = `x${state.combo}`;
+      comboBadge.classList.remove("hidden");
+    } else {
+      comboBadge.classList.add("hidden");
+    }
+  }
+
+  function tryLink(fromNode, toNode) {
+    if (!fromNode || !toNode || fromNode === toNode) return;
+    if (!fromNode.connected || toNode.connected) return;
+    const dist = Math.hypot(toNode.x - fromNode.x, toNode.y - fromNode.y);
+    if (dist > state.maxLinkDistance) {
+      spawnPopup(toNode.x, toNode.y - 16, "Too far", "#ff8a9b");
+      return;
+    }
+
+    toNode.connected = true;
+    state.edges.push({
+      from: fromNode.id,
+      to: toNode.id,
+      curve: (Math.random() - 0.5) * 34,
+      age: Math.random(),
+    });
+
+    state.combo = state.comboTimer > 0 ? Math.min(state.combo + 1, 9) : 1;
+    state.comboTimer = 3.2;
+    state.linksWoven++;
+    const pts = 100 * state.combo;
+    state.score += pts;
+    state.pulseCharge = Math.min(100, state.pulseCharge + 24);
+    state.vitality = Math.min(100, state.vitality + 5);
+
+    sound.playLink(state.combo);
+    spawnParticles(toNode.x, toNode.y, "#5ef2d6", 14);
+    spawnPopup(toNode.x, toNode.y - 16, `+${pts}`, "#ffd479");
+
+    // Check cycle completion
+    if (getConnectedCount() >= getTotalSpores()) {
+      const cycleBonus = 250 * state.cycle;
+      state.score += cycleBonus;
+      state.cycle++;
+      state.pulseCharge = 100;
+      sound.playCycleComplete();
+      spawnPopup(state.cx, state.cy - 38, `CYCLE ${state.cycle}! +${cycleBonus}`, "#5ef2d6");
+      spawnParticles(state.cx, state.cy, "#ffd479", 28);
+      spawnCycle(state.cycle);
+    }
+
+    updateHUD();
+  }
+
+  function findNodeAt(x, y, pad = 18) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const n of state.nodes) {
+      const d = Math.hypot(x - n.x, y - n.y);
+      if (d <= n.radius + pad && d < bestDist) {
+        best = n;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  function update(dt) {
+    elapsed += dt;
+
+    // Gentle idle rotation on title screen
+    if (state.mode === "title") {
+      state.ringAngle += dt * 0.12;
+      updateNodePositions();
+      return;
+    }
+
+    if (state.mode !== "playing") return;
+
+    // Keyboard ring rotation
+    const rotSpeed = 1.15;
+    if (state.keys["ArrowLeft"] || state.keys["KeyA"]) {
+      state.ringAngle -= rotSpeed * dt;
+    }
+    if (state.keys["ArrowRight"] || state.keys["KeyD"]) {
+      state.ringAngle += rotSpeed * dt;
+    }
+    // Very slow natural celestial drift
+    state.ringAngle += dt * 0.045;
+    updateNodePositions();
+
+    // Combo decay
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) {
+        state.combo = 0;
+        updateHUD();
+      }
+    }
+
+    // Passive pulse recharge
+    if (state.pulseCharge < 100) {
+      state.pulseCharge = Math.min(100, state.pulseCharge + dt * 6);
+    }
+
+    // Spawn blights
+    state.blightTimer -= dt;
+    if (state.blightTimer <= 0) {
+      spawnBlight();
+      state.blightTimer = Math.max(1.3, 4.2 - state.cycle * 0.35);
+    }
+
+    // Move blights toward core
+    for (let i = state.blights.length - 1; i >= 0; i--) {
+      const b = state.blights[i];
+      const dx = state.cx - b.x;
+      const dy = state.cy - b.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      b.x += (dx / dist) * b.speed * dt;
+      b.y += (dy / dist) * b.speed * dt;
+
+      if (dist < 22) {
+        state.blights.splice(i, 1);
+        state.vitality -= 20;
+        state.combo = 0;
+        sound.playHit();
+        spawnParticles(state.cx, state.cy, "#ff5e78", 16);
+        spawnPopup(state.cx, state.cy - 22, "-20 VITALITY", "#ff5e78");
+        if (state.vitality <= 0) {
+          state.vitality = 0;
+          updateHUD();
+          endGame();
+          return;
+        }
+      }
+    }
+
+    // Pulse shockwaves
+    for (let i = state.pulseWaves.length - 1; i >= 0; i--) {
+      const w = state.pulseWaves[i];
+      w.r += 420 * dt;
+      w.alpha -= dt * 1.4;
+      if (w.alpha <= 0) state.pulseWaves.splice(i, 1);
+    }
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.life -= dt * 1.6;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Floating popups
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y -= 32 * dt;
+      pop.life -= dt * 1.1;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    renderer.render(state, elapsed);
+    requestAnimationFrame(loop);
+  }
+
+  // Pointer input
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state.mode !== "playing") return;
+    sound.init();
+    const pos = getPointerPos(e);
+    const node = findNodeAt(pos.x, pos.y);
+    if (node && node.connected) {
+      state.drag.active = true;
+      state.drag.fromNode = node;
+      state.drag.x = pos.x;
+      state.drag.y = pos.y;
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    state.drag.hoverNode = findNodeAt(pos.x, pos.y);
+    if (state.drag.active) {
+      state.drag.x = pos.x;
+      state.drag.y = pos.y;
+    }
+  });
+
+  window.addEventListener("pointerup", (e) => {
+    if (!state.drag.active) return;
+    const pos = getPointerPos(e);
+    const target = findNodeAt(pos.x, pos.y, 24);
+    if (target) {
+      tryLink(state.drag.fromNode, target);
+    }
+    state.drag.active = false;
+    state.drag.fromNode = null;
+  });
+
+  // Keyboard input
+  window.addEventListener("keydown", (e) => {
+    state.keys[e.code] = true;
+    if (e.code === "Space" && state.mode === "playing") {
+      e.preventDefault();
+      triggerPulse();
+    } else if ((e.code === "KeyP" || e.code === "Escape") && (state.mode === "playing" || state.mode === "paused")) {
+      togglePause();
+    } else if (e.code === "KeyM") {
+      sound.init();
+      const muted = sound.toggleMute();
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+    } else if (e.code === "KeyR" && (state.mode === "playing" || state.mode === "gameover")) {
+      startGame();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    state.keys[e.code] = false;
+  });
+
+  // UI Buttons
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("resumeBtn").addEventListener("click", togglePause);
+  document.getElementById("restartPauseBtn").addEventListener("click", startGame);
+  document.getElementById("restartBtn").addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", togglePause);
+  muteBtn.addEventListener("click", () => {
+    sound.init();
+    const muted = sound.toggleMute();
+    muteBtn.textContent = muted ? "🔇" : "🔊";
+  });
+
+  window.addEventListener("resize", resize);
+
+  // Initialize title screen preview
+  bestScoreTitle.textContent = state.bestScore;
+  resize();
+  spawnCycle(1);
+  requestAnimationFrame(loop);
+})();

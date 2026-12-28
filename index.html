@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mycelium Planisphere</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Mycelium Planisphere game canvas"></canvas>
+
+    <!-- Minimal top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="scoreValue" class="hud-value">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">CYCLE</span>
+          <span id="cycleValue" class="hud-value">1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">NODES</span>
+          <span id="nodesValue" class="hud-value">0/6</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="meter-wrap" title="Bioluminescence Pulse (Space)">
+          <span class="hud-label">PULSE</span>
+          <div class="meter-bar">
+            <div id="pulseFill" class="meter-fill pulse-fill"></div>
+          </div>
+        </div>
+        <div class="meter-wrap" title="Network Vitality">
+          <span class="hud-label">VITALITY</span>
+          <div class="meter-bar">
+            <div id="vitalityFill" class="meter-fill vitality-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <span id="comboBadge" class="combo-badge hidden">x1</span>
+        <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Subtle bottom hint during play -->
+    <div id="playHint" class="play-hint hidden">
+      Drag from any lit node to link spores &nbsp;•&nbsp; A/D or ←/→ to rotate ring &nbsp;•&nbsp; Space for Pulse
+    </div>
+
+    <!-- Title / Start Overlay -->
+    <div id="titleOverlay" class="overlay">
+      <div class="panel">
+        <div class="crest">✦</div>
+        <h1 class="title">Mycelium Planisphere</h1>
+        <p class="subtitle">Weave living hyphae across a rotating celestial chart. Align nutrient spores before blight dims your network.</p>
+        <ul class="instructions">
+          <li><strong>Drag</strong> from the glowing core (or any linked node) to a <em>spore</em> to extend a tendril.</li>
+          <li><strong>Rotate</strong> the planisphere ring with <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to line up distant constellations.</li>
+          <li><strong>Pulse</strong> with <kbd>Space</kbd> when charged to repel creeping blight spores.</li>
+        </ul>
+        <button id="startBtn" class="primary-btn" type="button">Begin Weaving</button>
+        <div class="best-line">Best Score: <span id="bestScoreTitle">0</span></div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel compact">
+        <h2 class="title-sm">Paused</h2>
+        <div class="btn-row">
+          <button id="resumeBtn" class="primary-btn" type="button">Resume</button>
+          <button id="restartPauseBtn" class="secondary-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="panel compact">
+        <div class="crest muted">✧</div>
+        <h2 class="title-sm">Network Dormant</h2>
+        <div class="stats-grid">
+          <div>
+            <span class="stat-label">Final Score</span>
+            <span id="finalScore" class="stat-num">0</span>
+          </div>
+          <div>
+            <span class="stat-label">Best</span>
+            <span id="finalBest" class="stat-num">0</span>
+          </div>
+          <div>
+            <span class="stat-label">Cycle Reached</span>
+            <span id="finalCycle" class="stat-num">1</span>
+          </div>
+          <div>
+            <span class="stat-label">Links Woven</span>
+            <span id="finalLinks" class="stat-num">0</span>
+          </div>
+        </div>
+        <button id="restartBtn" class="primary-btn" type="button">Weave Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="graphics.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
