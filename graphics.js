@@ -1,4 +1,4 @@
-// graphics.js — Rendering module for Mycelium Planisphere
+// graphics.js — Rendering module for Mycelium Planisphere (Fungal-Grove Fantasy Edition)
 
 (function () {
   class GraphicsRenderer {
@@ -6,10 +6,15 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.stars = [];
+      this.floatingSpores = [];
+      this.mushrooms = [];
+      this.crystals = [];
+      this.roots = [];
       this.width = 0;
       this.height = 0;
       this.dpr = 1;
-      this._initStars(140);
+      this._initStars(110);
+      this._initFloatingSpores(65);
     }
 
     _initStars(count) {
@@ -17,12 +22,66 @@
       for (let i = 0; i < count; i++) {
         this.stars.push({
           x: Math.random(),
-          y: Math.random(),
-          r: 0.5 + Math.random() * 1.4,
+          y: Math.random() * 0.78,
+          r: 0.4 + Math.random() * 1.2,
           phase: Math.random() * Math.PI * 2,
-          speed: 0.6 + Math.random() * 1.6,
+          speed: 0.6 + Math.random() * 1.5,
+          violet: Math.random() > 0.45,
         });
       }
+    }
+
+    _initFloatingSpores(count) {
+      this.floatingSpores = [];
+      const palette = ["#b088f9", "#5ef2d6", "#e0b3ff", "#7bdff2", "#ffd479"];
+      for (let i = 0; i < count; i++) {
+        this.floatingSpores.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: 1.2 + Math.random() * 3.4,
+          speedY: 0.008 + Math.random() * 0.022,
+          swayAmp: 0.008 + Math.random() * 0.018,
+          swayFreq: 0.4 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          color: palette[i % palette.length],
+          depth: 0.35 + Math.random() * 0.65,
+        });
+      }
+    }
+
+    _buildGroveProps() {
+      const w = this.width;
+      const h = this.height;
+
+      // Glowing mushrooms along the left/right cavern ledges and floor
+      this.mushrooms = [
+        { x: w * 0.06, y: h * 0.96, h: 68, capW: 34, tilt: 0.14, color: "#a870ff", glow: "rgba(168,112,255,0.45)" },
+        { x: w * 0.11, y: h * 0.98, h: 46, capW: 24, tilt: 0.22, color: "#5ef2d6", glow: "rgba(94,242,214,0.42)" },
+        { x: w * 0.16, y: h * 0.97, h: 32, capW: 16, tilt: -0.08, color: "#d18aff", glow: "rgba(209,138,255,0.4)" },
+        { x: w * 0.84, y: h * 0.97, h: 36, capW: 18, tilt: 0.09, color: "#d18aff", glow: "rgba(209,138,255,0.4)" },
+        { x: w * 0.89, y: h * 0.98, h: 52, capW: 27, tilt: -0.18, color: "#5ef2d6", glow: "rgba(94,242,214,0.42)" },
+        { x: w * 0.94, y: h * 0.96, h: 74, capW: 38, tilt: -0.12, color: "#9d6bff", glow: "rgba(157,107,255,0.46)" },
+        { x: w * 0.28, y: h * 0.99, h: 28, capW: 15, tilt: 0.12, color: "#7bdff2", glow: "rgba(123,223,242,0.35)" },
+        { x: w * 0.72, y: h * 0.99, h: 30, capW: 16, tilt: -0.15, color: "#b088f9", glow: "rgba(176,136,249,0.38)" },
+      ];
+
+      // Purple amethyst crystal clusters
+      this.crystals = [
+        { x: w * 0.04, y: h * 0.95, s: 1.0, shards: [{ a: -0.35, h: 78, w: 18 }, { a: 0.05, h: 108, w: 22 }, { a: 0.42, h: 62, w: 15 }] },
+        { x: w * 0.22, y: h * 0.98, s: 0.62, shards: [{ a: -0.28, h: 58, w: 14 }, { a: 0.18, h: 74, w: 16 }] },
+        { x: w * 0.78, y: h * 0.98, s: 0.65, shards: [{ a: -0.22, h: 72, w: 16 }, { a: 0.28, h: 54, w: 13 }] },
+        { x: w * 0.96, y: h * 0.95, s: 1.05, shards: [{ a: -0.44, h: 64, w: 15 }, { a: -0.06, h: 112, w: 24 }, { a: 0.34, h: 74, w: 17 }] },
+      ];
+
+      // Hanging magical roots arching from the upper cavern
+      this.roots = [
+        { x0: w * 0.0, y0: 0, cx1: w * 0.12, cy1: h * 0.18, x1: w * 0.19, y1: h * 0.34, thickness: 9 },
+        { x0: w * 0.14, y0: 0, cx1: w * 0.09, cy1: h * 0.22, x1: w * 0.05, y1: h * 0.42, thickness: 6 },
+        { x0: w * 1.0, y0: 0, cx1: w * 0.88, cy1: h * 0.19, x1: w * 0.81, y1: h * 0.35, thickness: 9 },
+        { x0: w * 0.86, y0: 0, cx1: w * 0.91, cy1: h * 0.24, x1: w * 0.95, y1: h * 0.44, thickness: 6 },
+        { x0: w * 0.26, y0: 0, cx1: w * 0.24, cy1: h * 0.09, x1: w * 0.28, y1: h * 0.16, thickness: 4 },
+        { x0: w * 0.74, y0: 0, cx1: w * 0.76, cy1: h * 0.09, x1: w * 0.72, y1: h * 0.17, thickness: 4 },
+      ];
     }
 
     resize(width, height) {
@@ -32,6 +91,7 @@
       this.canvas.width = Math.floor(width * this.dpr);
       this.canvas.height = Math.floor(height * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this._buildGroveProps();
     }
 
     render(state, time) {
@@ -42,25 +102,51 @@
       const cy = state.cy;
       const radius = state.planisphereRadius;
 
-      // 1. Deep nocturnal background gradient
-      const bg = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, Math.max(w, h) * 0.72);
-      bg.addColorStop(0, "#10232b");
-      bg.addColorStop(0.55, "#09141a");
-      bg.addColorStop(1, "#04090d");
+      // 1. Deep dark blue & violet cavern sky/atmosphere
+      const bg = ctx.createRadialGradient(cx, cy * 0.92, radius * 0.12, cx, cy, Math.max(w, h) * 0.82);
+      bg.addColorStop(0, "#241645");
+      bg.addColorStop(0.38, "#151034");
+      bg.addColorStop(0.72, "#0c0a24");
+      bg.addColorStop(1, "#060412");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Twinkling background stars
+      // Soft ambient violet/indigo volumetric mist behind the planisphere
+      const mist = ctx.createRadialGradient(cx, h * 0.86, 20, cx, h * 0.82, Math.max(w * 0.52, 340));
+      mist.addColorStop(0, "rgba(138, 86, 240, 0.22)");
+      mist.addColorStop(0.45, "rgba(64, 48, 138, 0.12)");
+      mist.addColorStop(1, "rgba(12, 10, 36, 0)");
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Twinkling celestial cavern glints
       for (let i = 0; i < this.stars.length; i++) {
         const s = this.stars[i];
-        const alpha = 0.22 + 0.35 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
-        ctx.fillStyle = `rgba(210, 238, 232, ${alpha.toFixed(3)})`;
+        const alpha = 0.16 + 0.34 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+        ctx.fillStyle = s.violet
+          ? `rgba(196, 162, 255, ${alpha.toFixed(3)})`
+          : `rgba(170, 224, 255, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 3. Rotating brass planisphere dial
+      // 3. Layered cavern silhouette backdrops & arches
+      this._drawCavernLayers(ctx, w, h, time);
+
+      // 4. Magical hanging roots with faint glowing veins
+      this._drawMagicalRoots(ctx, time);
+
+      // 5. Purple amethyst crystal clusters
+      this._drawCrystals(ctx, time);
+
+      // 6. Glowing bioluminescent mushrooms
+      this._drawMushrooms(ctx, time);
+
+      // 7. Distant floating spores (behind planisphere)
+      this._drawFloatingSpores(ctx, w, h, time, 0, 0.65);
+
+      // 8. Rotating brass planisphere dial
       this._drawPlanisphere(ctx, cx, cy, radius, state.ringAngle, time);
 
       // 4. Pulse shockwave rings
@@ -144,6 +230,214 @@
         ctx.fillText(pop.text, pop.x, pop.y);
         ctx.restore();
       }
+
+      // 11. Foreground floating spores for parallax depth
+      this._drawFloatingSpores(ctx, w, h, time, 0.65, 1.01);
+    }
+
+    _drawCavernLayers(ctx, w, h, time) {
+      // Far indigo rocky hills
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 13, 46, 0.72)";
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.76);
+      ctx.quadraticCurveTo(w * 0.16, h * 0.64, w * 0.34, h * 0.8);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.88, w * 0.68, h * 0.78);
+      ctx.quadraticCurveTo(w * 0.85, h * 0.62, w, h * 0.75);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Upper distant stalactite canopy
+      ctx.fillStyle = "rgba(13, 9, 34, 0.82)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w, h * 0.16);
+      ctx.quadraticCurveTo(w * 0.82, h * 0.08, w * 0.66, h * 0.12);
+      ctx.quadraticCurveTo(w * 0.5, h * 0.02, w * 0.34, h * 0.12);
+      ctx.quadraticCurveTo(w * 0.18, h * 0.08, 0, h * 0.17);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle violet rim mist along the cavern floor
+      const floorGlow = ctx.createLinearGradient(0, h * 0.78, 0, h);
+      floorGlow.addColorStop(0, "rgba(96, 62, 180, 0)");
+      floorGlow.addColorStop(0.6, `rgba(116, 72, 210, ${(0.12 + 0.04 * Math.sin(time * 0.8)).toFixed(3)})`);
+      floorGlow.addColorStop(1, "rgba(10, 6, 26, 0.92)");
+      ctx.fillStyle = floorGlow;
+      ctx.fillRect(0, h * 0.78, w, h * 0.22);
+
+      // Foreground dark stone ledges flanking left & right
+      ctx.fillStyle = "#0b071e";
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.84);
+      ctx.quadraticCurveTo(w * 0.14, h * 0.9, w * 0.32, h * 0.97);
+      ctx.lineTo(w * 0.42, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(w, h);
+      ctx.lineTo(w, h * 0.84);
+      ctx.quadraticCurveTo(w * 0.86, h * 0.9, w * 0.68, h * 0.97);
+      ctx.lineTo(w * 0.58, h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawMagicalRoots(ctx, time) {
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let i = 0; i < this.roots.length; i++) {
+        const r = this.roots[i];
+        const sway = Math.sin(time * 0.7 + i) * 5;
+        // Dark bark silhouette
+        ctx.strokeStyle = "#161030";
+        ctx.lineWidth = r.thickness;
+        ctx.beginPath();
+        ctx.moveTo(r.x0, r.y0);
+        ctx.quadraticCurveTo(r.cx1 + sway * 0.5, r.cy1, r.x1 + sway, r.y1);
+        ctx.stroke();
+
+        // Magical glowing violet/cyan vein along the root
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(176, 136, 249, 0.45)" : "rgba(94, 242, 214, 0.38)";
+        ctx.lineWidth = Math.max(1.2, r.thickness * 0.22);
+        ctx.shadowColor = i % 2 === 0 ? "#b088f9" : "#5ef2d6";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(r.x0, r.y0);
+        ctx.quadraticCurveTo(r.cx1 + sway * 0.5, r.cy1, r.x1 + sway, r.y1);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+    }
+
+    _drawCrystals(ctx, time) {
+      ctx.save();
+      for (let c = 0; c < this.crystals.length; c++) {
+        const cl = this.crystals[c];
+        const pulse = 0.7 + 0.3 * Math.sin(time * 1.6 + c * 1.7);
+
+        // Soft purple crystal aura
+        const aura = ctx.createRadialGradient(cl.x, cl.y - 36 * cl.s, 4, cl.x, cl.y - 36 * cl.s, 92 * cl.s);
+        aura.addColorStop(0, `rgba(176, 120, 255, ${(0.28 * pulse).toFixed(3)})`);
+        aura.addColorStop(1, "rgba(110, 60, 200, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cl.x, cl.y - 36 * cl.s, 92 * cl.s, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (const sh of cl.shards) {
+          ctx.save();
+          ctx.translate(cl.x, cl.y);
+          ctx.rotate(sh.a);
+          const h = sh.h * cl.s;
+          const hw = (sh.w * cl.s) * 0.5;
+
+          const grad = ctx.createLinearGradient(-hw, -h, hw, 0);
+          grad.addColorStop(0, "#e2c3ff");
+          grad.addColorStop(0.35, "#9c5ef0");
+          grad.addColorStop(1, "#3b1d78");
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-hw, 0);
+          ctx.lineTo(-hw * 0.65, -h * 0.72);
+          ctx.lineTo(0, -h);
+          ctx.lineTo(hw * 0.7, -h * 0.7);
+          ctx.lineTo(hw, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bright facet highlight
+          ctx.fillStyle = "rgba(255, 240, 255, 0.32)";
+          ctx.beginPath();
+          ctx.moveTo(0, -h);
+          ctx.lineTo(-hw * 0.65, -h * 0.72);
+          ctx.lineTo(-hw * 0.1, -h * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawMushrooms(ctx, time) {
+      ctx.save();
+      for (let i = 0; i < this.mushrooms.length; i++) {
+        const m = this.mushrooms[i];
+        const breathe = 0.8 + 0.2 * Math.sin(time * 2.1 + i * 1.3);
+
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.tilt);
+
+        // Stem
+        ctx.strokeStyle = "#3a2e68";
+        ctx.lineWidth = Math.max(4, m.capW * 0.24);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(m.capW * 0.12, -m.h * 0.5, 0, -m.h);
+        ctx.stroke();
+
+        // Bioluminescent halo
+        const halo = ctx.createRadialGradient(0, -m.h, 2, 0, -m.h, m.capW * 2.2 * breathe);
+        halo.addColorStop(0, m.glow);
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, -m.h, m.capW * 2.2 * breathe, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing cap
+        ctx.fillStyle = m.color;
+        ctx.shadowColor = m.color;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.ellipse(0, -m.h, m.capW, m.capW * 0.55, 0, Math.PI, 0, false);
+        ctx.quadraticCurveTo(0, -m.h + m.capW * 0.22, -m.capW, -m.h);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Luminous speckles on cap
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.beginPath();
+        ctx.arc(-m.capW * 0.35, -m.h - m.capW * 0.22, Math.max(1.2, m.capW * 0.08), 0, Math.PI * 2);
+        ctx.arc(m.capW * 0.28, -m.h - m.capW * 0.18, Math.max(1, m.capW * 0.07), 0, Math.PI * 2);
+        ctx.arc(0, -m.h - m.capW * 0.36, Math.max(1.1, m.capW * 0.06), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    _drawFloatingSpores(ctx, w, h, time, minDepth, maxDepth) {
+      ctx.save();
+      for (let i = 0; i < this.floatingSpores.length; i++) {
+        const s = this.floatingSpores[i];
+        if (s.depth < minDepth || s.depth >= maxDepth) continue;
+        const yNorm = (s.y - time * s.speedY * s.depth) % 1;
+        const y = (yNorm < 0 ? yNorm + 1 : yNorm) * h;
+        const x = (s.x + Math.sin(time * s.swayFreq + s.phase) * s.swayAmp) * w;
+        const alpha = (0.28 + 0.42 * (0.5 + 0.5 * Math.sin(time * 2.2 + s.phase))) * s.depth;
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = 10 * s.depth;
+        ctx.beginPath();
+        ctx.arc(x, y, s.r * s.depth, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     _drawPlanisphere(ctx, cx, cy, radius, angle, time) {

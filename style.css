@@ -1,14 +1,14 @@
 :root {
-  --bg-deep: #070d12;
-  --bg-surface: rgba(12, 22, 28, 0.82);
+  --bg-deep: #090616;
+  --bg-surface: rgba(18, 12, 36, 0.84);
   --brass: #d4b06a;
   --brass-dim: rgba(212, 176, 106, 0.35);
   --glow-cyan: #5ef2d6;
   --glow-gold: #ffd479;
   --glow-violet: #b088f9;
   --danger: #ff5e78;
-  --text-main: #e9f3f0;
-  --text-muted: #93aba5;
+  --text-main: #eee9ff;
+  --text-muted: #a69ac4;
   --font-display: "Georgia", "Palatino Linotype", serif;
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
