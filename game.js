@@ -307,38 +307,68 @@
     updateHUD();
   }
 
-  function startGame() {
+  function startLevel(levelNum) {
     sound.init();
     state.mode = "playing";
-    state.score = 0;
-    state.cycle = 1;
-    state.linksWoven = 0;
+    state.cycle = levelNum;
+    if (levelNum === 1) {
+      state.score = 0;
+      state.linksWoven = 0;
+    }
     state.combo = 0;
     state.comboTimer = 0;
     state.pulseCharge = 100;
     state.vitality = 100;
-    state.lives = 3;
-    state.timeLeft = 120;
     state.portalOpen = false;
-    state.runTimer = 0;
+    state.wheelVelocity = 0;
+    state.wheelFeedback = 0;
+    state.sporeCycleTimer = 0;
+    state.activeHazardSlot = 0;
     state.blightTimer = 2.6;
     state.pulseWaves = [];
     state.particles = [];
     state.popups = [];
     state.drag.active = false;
     state.drag.fromNode = null;
+    state.wheelDrag.active = false;
 
-    spawnCycle(1);
+    spawnCycle(levelNum);
     titleOverlay.classList.add("hidden");
     levelIntroOverlay.classList.add("hidden");
     instructionsOverlay.classList.add("hidden");
     exitOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
+    victoryOverlay.classList.add("hidden");
+    victory2Overlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
     objectivePanel.classList.remove("hidden");
     playHint.classList.remove("hidden");
+    lastTime = performance.now();
     updateHUD();
+  }
+
+  function startGame() {
+    startLevel(1);
+  }
+
+  function returnToMenu() {
+    state.mode = "title";
+    state.portalOpen = false;
+    state.wheelVelocity = 0;
+    state.drag.active = false;
+    state.wheelDrag.active = false;
+    hud.classList.add("hidden");
+    objectivePanel.classList.add("hidden");
+    playHint.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
+    victoryOverlay.classList.add("hidden");
+    victory2Overlay.classList.add("hidden");
+    gameOverOverlay.classList.add("hidden");
+    levelIntroOverlay.classList.add("hidden");
+    instructionsOverlay.classList.add("hidden");
+    exitOverlay.classList.add("hidden");
+    titleOverlay.classList.remove("hidden");
   }
 
   function togglePause() {
@@ -984,8 +1014,9 @@
     titleOverlay.classList.remove("hidden");
   });
   document.getElementById("resumeBtn").addEventListener("click", togglePause);
-  document.getElementById("restartPauseBtn").addEventListener("click", startGame);
-  document.getElementById("restartBtn").addEventListener("click", startGame);
+  document.getElementById("restartPauseBtn").addEventListener("click", () => startLevel(state.cycle));
+  document.getElementById("pauseMenuBtn").addEventListener("click", returnToMenu);
+  document.getElementById("restartBtn").addEventListener("click", () => startLevel(state.cycle));
   pauseBtn.addEventListener("click", togglePause);
   musicBtn.addEventListener("click", () => {
     sound.init();
