@@ -50,6 +50,9 @@
     planisphereRadius: 240,
     maxLinkDistance: 210,
     ringAngle: 0,
+    targetAngle: 0,
+    aligned: false,
+    alignDiff: Math.PI,
     wheelVelocity: 0,
     wheelFeedback: 0,
     score: 0,
@@ -131,6 +134,8 @@
 
     const sporeCount = Math.min(5 + cycleNum, 11);
     state.movesLeft = sporeCount + 4;
+    state.aligned = false;
+    state.targetAngle = (Math.random() * 1.4 + 0.5) * (Math.random() > 0.5 ? 1 : -1) + state.ringAngle;
     for (let i = 0; i < sporeCount; i++) {
       const baseAngle = (i / sporeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
       const distRatio = i % 2 === 0 ? 0.42 + Math.random() * 0.16 : 0.7 + Math.random() * 0.22;
@@ -400,6 +405,24 @@
     // Visual feedback intensity driven by angular speed
     const targetFeedback = Math.min(1, Math.abs(state.wheelVelocity) / 0.85);
     state.wheelFeedback += (targetFeedback - state.wheelFeedback) * Math.min(1, dt * 10);
+
+    // Constellation alignment matching system
+    let diff = (state.ringAngle - state.targetAngle) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    state.alignDiff = Math.abs(diff);
+
+    if (!state.aligned && state.alignDiff <= 0.14) {
+      state.aligned = true;
+      const bonus = 300 * state.cycle;
+      state.score += bonus;
+      state.pulseCharge = 100;
+      state.pulseWaves.push({ r: state.planisphereRadius * 0.4, alpha: 1 });
+      sound.playCycleComplete();
+      spawnParticles(state.cx, state.cy, "#ffd479", 30);
+      spawnPopup(state.cx, state.cy - state.planisphereRadius * 0.5, `MATCH! +${bonus}`, "#ffd479");
+    }
+
     updateNodePositions();
 
     // Combo decay

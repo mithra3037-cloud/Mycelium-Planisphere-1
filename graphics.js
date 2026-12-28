@@ -158,7 +158,10 @@
         state.ringAngle,
         time,
         state.wheelFeedback || 0,
-        state.wheelVelocity || 0
+        state.wheelVelocity || 0,
+        state.targetAngle || 0,
+        Boolean(state.aligned),
+        state.alignDiff || Math.PI
       );
 
       // 4. Pulse shockwave rings
@@ -618,7 +621,19 @@
       ctx.restore();
     }
 
-    _drawStarWheelMask(ctx, cx, cy, radius, angle, time, feedback = 0, velocity = 0) {
+    _drawStarWheelMask(
+      ctx,
+      cx,
+      cy,
+      radius,
+      angle,
+      time,
+      feedback = 0,
+      velocity = 0,
+      targetAngle = 0,
+      aligned = false,
+      alignDiff = Math.PI
+    ) {
       ctx.save();
       ctx.translate(cx, cy);
 
@@ -742,6 +757,45 @@
         ctx.fill();
         ctx.restore();
       }
+      ctx.restore();
+
+      // 5. Target Constellation Alignment Marker & Match Glow
+      const nearMatch = Math.max(0, 1 - alignDiff / 0.65);
+      const markerColor = aligned ? "#5ef2d6" : "#ffd479";
+      ctx.save();
+      ctx.rotate(targetAngle - angle * 0.0);
+      ctx.strokeStyle = markerColor;
+      ctx.fillStyle = markerColor;
+      ctx.shadowColor = markerColor;
+      ctx.shadowBlur = aligned ? 24 : 12 + nearMatch * 12;
+      ctx.lineWidth = aligned ? 3.2 : 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR + 14, -0.1, 0.1);
+      ctx.stroke();
+
+      // Target diamond beacon at the outer rim
+      ctx.translate(outerR + 14, 0);
+      ctx.beginPath();
+      ctx.moveTo(7, 0);
+      ctx.lineTo(0, -6);
+      ctx.lineTo(-7, 0);
+      ctx.lineTo(0, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Fixed top indicator showing current wheel pointer
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.fillStyle = aligned ? "#5ef2d6" : "#e5ccff";
+      ctx.shadowColor = aligned ? "#5ef2d6" : "#b088f9";
+      ctx.shadowBlur = aligned ? 22 : 10;
+      ctx.beginPath();
+      ctx.moveTo(innerR + 2, 0);
+      ctx.lineTo(outerR - 2, -5);
+      ctx.lineTo(outerR - 2, 5);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
 
       ctx.restore();
