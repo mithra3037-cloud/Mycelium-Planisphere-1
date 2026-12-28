@@ -67,6 +67,7 @@
     movesLeft: 10,
     wheelMovesSpent: 0,
     rotationAccum: 0,
+    timeLeft: 120,
     runTimer: 0,
     blightTimer: 0,
     nodes: [],
@@ -139,7 +140,8 @@
     state.aligned = false;
 
     if (cycleNum === 1) {
-      // Beginner-friendly Level 1: simple 4-spore constellation + 1 dormant obstacle
+      // Beginner-friendly Level 1: 120s countdown, 3 lives, 4-spore constellation + 1 dormant obstacle
+      state.timeLeft = 120;
       state.movesLeft = 10;
       state.targetAngle = state.ringAngle + 0.55;
       const lvl1Angles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
@@ -228,6 +230,7 @@
     state.pulseCharge = 100;
     state.vitality = 100;
     state.lives = 3;
+    state.timeLeft = 120;
     state.runTimer = 0;
     state.blightTimer = 2.6;
     state.pulseWaves = [];
@@ -358,7 +361,8 @@
     const pct = Math.min(100, Math.round((connected / total) * 100));
 
     levelNameEl.textContent = LEVEL_NAMES[(state.cycle - 1) % LEVEL_NAMES.length];
-    timerEl.textContent = formatTime(state.runTimer);
+    timerEl.textContent = formatTime(state.timeLeft);
+    timerEl.style.color = state.timeLeft <= 20 ? "#ff6b8b" : "";
     livesEl.textContent = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
     movesEl.textContent = state.movesLeft;
     scoreEl.textContent = state.score;
@@ -468,6 +472,12 @@
     if (state.mode !== "playing") return;
 
     state.runTimer += dt;
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    if (state.timeLeft <= 0) {
+      updateHUD();
+      endGame();
+      return;
+    }
 
     // Smooth keyboard ring rotation (blocked when move budget reaches zero)
     const maxSpeed = 1.65;
