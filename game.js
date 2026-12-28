@@ -58,6 +58,9 @@
     comboTimer: 0,
     pulseCharge: 100,
     vitality: 100,
+    lives: 3,
+    movesLeft: 10,
+    runTimer: 0,
     blightTimer: 0,
     nodes: [],
     edges: [],
@@ -121,6 +124,7 @@
     });
 
     const sporeCount = Math.min(5 + cycleNum, 11);
+    state.movesLeft = sporeCount + 4;
     for (let i = 0; i < sporeCount; i++) {
       const baseAngle = (i / sporeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
       const distRatio = i % 2 === 0 ? 0.42 + Math.random() * 0.16 : 0.7 + Math.random() * 0.22;
@@ -150,6 +154,8 @@
     state.comboTimer = 0;
     state.pulseCharge = 100;
     state.vitality = 100;
+    state.lives = 3;
+    state.runTimer = 0;
     state.blightTimer = 2.6;
     state.pulseWaves = [];
     state.particles = [];
@@ -159,6 +165,8 @@
 
     spawnCycle(1);
     titleOverlay.classList.add("hidden");
+    instructionsOverlay.classList.add("hidden");
+    exitOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
     hud.classList.remove("hidden");
@@ -260,12 +268,25 @@
     return Math.max(0, state.nodes.length - 1);
   }
 
+  function formatTime(sec) {
+    const total = Math.max(0, Math.floor(sec));
+    const m = String(Math.floor(total / 60)).padStart(2, "0");
+    const s = String(total % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
   function updateHUD() {
+    const connected = getConnectedCount();
+    const total = getTotalSpores() || 1;
+    const pct = Math.min(100, Math.round((connected / total) * 100));
+
+    levelNameEl.textContent = LEVEL_NAMES[(state.cycle - 1) % LEVEL_NAMES.length];
+    timerEl.textContent = formatTime(state.runTimer);
+    livesEl.textContent = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
+    movesEl.textContent = state.movesLeft;
     scoreEl.textContent = state.score;
-    cycleEl.textContent = state.cycle;
-    nodesEl.textContent = `${getConnectedCount()}/${getTotalSpores()}`;
-    pulseFill.style.width = `${Math.min(100, Math.round(state.pulseCharge))}%`;
-    vitalityFill.style.width = `${Math.max(0, Math.round(state.vitality))}%`;
+    nodesEl.textContent = `${connected}/${total}`;
+    constellationFill.style.width = `${pct}%`;
 
     if (state.combo > 1) {
       comboBadge.textContent = `x${state.combo}`;
@@ -295,6 +316,7 @@
     state.combo = state.comboTimer > 0 ? Math.min(state.combo + 1, 9) : 1;
     state.comboTimer = 3.2;
     state.linksWoven++;
+    state.movesLeft = Math.max(0, state.movesLeft - 1);
     const pts = 100 * state.combo;
     state.score += pts;
     state.pulseCharge = Math.min(100, state.pulseCharge + 24);
@@ -314,6 +336,10 @@
       spawnPopup(state.cx, state.cy - 38, `CYCLE ${state.cycle}! +${cycleBonus}`, "#5ef2d6");
       spawnParticles(state.cx, state.cy, "#ffd479", 28);
       spawnCycle(state.cycle);
+    } else if (state.movesLeft <= 0) {
+      updateHUD();
+      endGame();
+      return;
     }
 
     updateHUD();
@@ -343,6 +369,8 @@
     }
 
     if (state.mode !== "playing") return;
+
+    state.runTimer += dt;
 
     // Keyboard ring rotation
     const rotSpeed = 1.15;
@@ -388,12 +416,14 @@
 
       if (dist < 22) {
         state.blights.splice(i, 1);
-        state.vitality -= 20;
+        state.lives--;
+        state.vitality = Math.max(0, state.lives * 34);
         state.combo = 0;
         sound.playHit();
         spawnParticles(state.cx, state.cy, "#ff5e78", 16);
-        spawnPopup(state.cx, state.cy - 22, "-20 VITALITY", "#ff5e78");
-        if (state.vitality <= 0) {
+        spawnPopup(state.cx, state.cy - 22, "-1 LIFE", "#ff5e78");
+        if (state.lives <= 0) {
+          state.lives = 0;
           state.vitality = 0;
           updateHUD();
           endGame();
@@ -451,6 +481,8 @@
 
   canvas.addEventListener("pointerdown", (e) => {
     if (state.mode !== "playing") return;
+
+    state.runTimer += dt;
     sound.init();
     const pos = getPointerPos(e);
     const node = findNodeAt(pos.x, pos.y);
@@ -505,6 +537,22 @@
 
   // UI Buttons
   document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("instructionsBtn").addEventListener("click", () => {
+    titleOverlay.classList.add("hidden");
+    instructionsOverlay.classList.remove("hidden");
+  });
+  document.getElementById("backToMenuBtn").addEventListener("click", () => {
+    instructionsOverlay.classList.add("hidden");
+    titleOverlay.classList.remove("hidden");
+  });
+  document.getElementById("exitBtn").addEventListener("click", () => {
+    titleOverlay.classList.add("hidden");
+    exitOverlay.classList.remove("hidden");
+  });
+  document.getElementById("returnMenuBtn").addEventListener("click", () => {
+    exitOverlay.classList.add("hidden");
+    titleOverlay.classList.remove("hidden");
+  });
   document.getElementById("resumeBtn").addEventListener("click", togglePause);
   document.getElementById("restartPauseBtn").addEventListener("click", startGame);
   document.getElementById("restartBtn").addEventListener("click", startGame);
