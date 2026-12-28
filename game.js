@@ -499,16 +499,26 @@
 
   canvas.addEventListener("pointerdown", (e) => {
     if (state.mode !== "playing") return;
-
-    state.runTimer += dt;
     sound.init();
     const pos = getPointerPos(e);
     const node = findNodeAt(pos.x, pos.y);
-    if (node && node.connected) {
+    if (node && node.connected && e.button === 0) {
       state.drag.active = true;
       state.drag.fromNode = node;
       state.drag.x = pos.x;
       state.drag.y = pos.y;
+      return;
+    }
+    // Rotate star-wheel by dragging its rim (or right-click drag anywhere)
+    const distFromCenter = Math.hypot(pos.x - state.cx, pos.y - state.cy);
+    if (
+      e.button === 2 ||
+      (distFromCenter >= state.planisphereRadius * 0.86 &&
+        distFromCenter <= state.planisphereRadius * 1.24)
+    ) {
+      state.wheelDrag.active = true;
+      state.wheelDrag.lastAngle = Math.atan2(pos.y - state.cy, pos.x - state.cx);
+      state.wheelVelocity = 0;
     }
   });
 
@@ -518,10 +528,31 @@
     if (state.drag.active) {
       state.drag.x = pos.x;
       state.drag.y = pos.y;
+    } else if (state.wheelDrag.active) {
+      const a = Math.atan2(pos.y - state.cy, pos.x - state.cx);
+      let delta = a - state.wheelDrag.lastAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      delta = Math.max(-0.18, Math.min(0.18, delta));
+      state.ringAngle += delta;
+      state.wheelVelocity = Math.max(-1.65, Math.min(1.65, delta * 18));
+      state.wheelDrag.lastAngle = a;
     }
   });
 
+  canvas.addEventListener("wheel", (e) => {
+    if (state.mode !== "playing") return;
+    e.preventDefault();
+    const dir = Math.sign(e.deltaY);
+    state.wheelVelocity = Math.max(-1.65, Math.min(1.65, state.wheelVelocity + dir * 0.42));
+  }, { passive: false });
+
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
   window.addEventListener("pointerup", (e) => {
+    if (state.wheelDrag.active) {
+      state.wheelDrag.active = false;
+    }
     if (!state.drag.active) return;
     const pos = getPointerPos(e);
     const target = findNodeAt(pos.x, pos.y, 24);
