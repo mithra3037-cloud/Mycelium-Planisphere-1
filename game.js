@@ -134,11 +134,49 @@
       phase: 0,
     });
 
-    const sporeCount = Math.min(5 + cycleNum, 11);
-    state.movesLeft = sporeCount + 4;
     state.wheelMovesSpent = 0;
     state.rotationAccum = 0;
     state.aligned = false;
+
+    if (cycleNum === 1) {
+      // Beginner-friendly Level 1: simple 4-spore constellation + 1 dormant obstacle
+      state.movesLeft = 10;
+      state.targetAngle = state.ringAngle + 0.55;
+      const lvl1Angles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
+      lvl1Angles.forEach((baseAngle, i) => {
+        state.nodes.push({
+          id: i + 1,
+          isCore: false,
+          isHazard: false,
+          connected: false,
+          angle: baseAngle,
+          distRatio: 0.48,
+          x: 0,
+          y: 0,
+          radius: 10.5,
+          phase: i * 0.9,
+        });
+      });
+      state.nodes.push({
+        id: 5,
+        isCore: false,
+        isHazard: true,
+        triggered: false,
+        connected: false,
+        angle: -Math.PI * 0.5,
+        distRatio: 0.78,
+        x: 0,
+        y: 0,
+        radius: 10.5,
+        phase: 0.4,
+      });
+      updateNodePositions();
+      updateHUD();
+      return;
+    }
+
+    const sporeCount = Math.min(5 + cycleNum, 11);
+    state.movesLeft = sporeCount + 4;
     state.targetAngle = (Math.random() * 1.4 + 0.5) * (Math.random() > 0.5 ? 1 : -1) + state.ringAngle;
     for (let i = 0; i < sporeCount; i++) {
       const baseAngle = (i / sporeCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
