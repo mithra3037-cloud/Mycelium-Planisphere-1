@@ -149,6 +149,9 @@
       // 8. Rotating brass planisphere dial
       this._drawPlanisphere(ctx, cx, cy, radius, state.ringAngle, time);
 
+      // 8b. Circular star-wheel mask with multiple rotating rings & constellation symbols
+      this._drawStarWheelMask(ctx, cx, cy, radius, state.ringAngle, time);
+
       // 4. Pulse shockwave rings
       for (const wave of state.pulseWaves) {
         ctx.save();
@@ -602,6 +605,116 @@
       ctx.stroke();
 
       ctx.restore();
+      ctx.restore();
+    }
+
+    _drawStarWheelMask(ctx, cx, cy, radius, angle, time) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      const outerR = radius * 1.12;
+      const midR = radius * 1.05;
+      const innerR = radius * 0.99;
+
+      // 1. Translucent star-wheel outer mask ring (frames the planisphere cleanly)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
+      const maskGrad = ctx.createRadialGradient(0, 0, innerR, 0, 0, outerR);
+      maskGrad.addColorStop(0, "rgba(20, 14, 52, 0.72)");
+      maskGrad.addColorStop(0.5, "rgba(38, 22, 86, 0.62)");
+      maskGrad.addColorStop(1, "rgba(12, 8, 34, 0.85)");
+      ctx.fillStyle = maskGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Glowing outer & inner mask borders
+      [
+        { r: outerR, color: "rgba(212, 176, 106, 0.9)", width: 2.2, glow: "#d4b06a", blur: 16 },
+        { r: midR, color: "rgba(176, 136, 249, 0.55)", width: 1.2, glow: "#b088f9", blur: 10 },
+        { r: innerR, color: "rgba(94, 242, 214, 0.72)", width: 1.8, glow: "#5ef2d6", blur: 12 },
+      ].forEach((b) => {
+        ctx.save();
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = b.width;
+        ctx.shadowColor = b.glow;
+        ctx.shadowBlur = b.blur;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 3. Counter-rotating mid star-pattern ring
+      ctx.save();
+      ctx.rotate(-angle * 0.55 + time * 0.04);
+      const starCount = 24;
+      for (let i = 0; i < starCount; i++) {
+        const a = (i / starCount) * Math.PI * 2;
+        const sx = Math.cos(a) * midR;
+        const sy = Math.sin(a) * midR;
+        const major = i % 3 === 0;
+        const twinkle = 0.65 + 0.35 * Math.sin(time * 2.8 + i);
+        const sr = major ? 4.2 : 2.1;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillStyle = major
+          ? `rgba(255, 224, 152, ${twinkle.toFixed(3)})`
+          : `rgba(176, 136, 249, ${(twinkle * 0.9).toFixed(3)})`;
+        ctx.shadowColor = major ? "#ffd479" : "#b088f9";
+        ctx.shadowBlur = major ? 12 : 7;
+
+        // 4-point diamond star
+        ctx.beginPath();
+        ctx.moveTo(0, -sr);
+        ctx.lineTo(sr * 0.36, -sr * 0.36);
+        ctx.lineTo(sr, 0);
+        ctx.lineTo(sr * 0.36, sr * 0.36);
+        ctx.lineTo(0, sr);
+        ctx.lineTo(-sr * 0.36, sr * 0.36);
+        ctx.lineTo(-sr, 0);
+        ctx.lineTo(-sr * 0.36, -sr * 0.36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Delicate constellation connector arcs along the wheel
+      ctx.strokeStyle = "rgba(255, 212, 121, 0.24)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const a0 = (i / 6) * Math.PI * 2 + 0.12;
+        const a1 = a0 + 0.32;
+        ctx.beginPath();
+        ctx.arc(0, 0, midR, a0, a1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Slow outer compass pointers (N/E/S/W) with glowing brass tips
+      ctx.save();
+      ctx.rotate(angle * 0.18);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillStyle = "rgba(255, 224, 152, 0.92)";
+        ctx.shadowColor = "#ffd479";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(outerR + 10, 0);
+        ctx.lineTo(outerR - 6, -5.5);
+        ctx.lineTo(outerR - 2, 0);
+        ctx.lineTo(outerR - 6, 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
       ctx.restore();
     }
 
