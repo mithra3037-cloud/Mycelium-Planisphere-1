@@ -36,6 +36,11 @@
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const exitOverlay = document.getElementById("exitOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
+  const victoryOverlay = document.getElementById("victoryOverlay");
+  const victoryScore = document.getElementById("victoryScore");
+  const victoryTime = document.getElementById("victoryTime");
+  const victoryMoves = document.getElementById("victoryMoves");
+  const victoryLives = document.getElementById("victoryLives");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const bestScoreTitle = document.getElementById("bestScoreTitle");
   const finalScore = document.getElementById("finalScore");
@@ -57,6 +62,7 @@
     ringAngle: 0,
     targetAngle: 0,
     aligned: false,
+    portalOpen: false,
     alignDiff: Math.PI,
     wheelVelocity: 0,
     wheelFeedback: 0,
@@ -236,6 +242,7 @@
     state.vitality = 100;
     state.lives = 3;
     state.timeLeft = 120;
+    state.portalOpen = false;
     state.runTimer = 0;
     state.blightTimer = 2.6;
     state.pulseWaves = [];
@@ -448,11 +455,32 @@
     if (getConnectedCount() >= getTotalSpores()) {
       const cycleBonus = 250 * state.cycle;
       state.score += cycleBonus;
-      state.cycle++;
       state.pulseCharge = 100;
       sound.playCycleComplete();
+      spawnParticles(state.cx, state.cy, "#ffd479", 34);
+
+      if (state.cycle === 1) {
+        // Open glowing sky portal & show Level 1 Victory screen
+        state.portalOpen = true;
+        state.mode = "victory";
+        spawnPopup(state.cx, state.cy - 44, "SKY PORTAL OPENED!", "#5ef2d6");
+        setTimeout(() => {
+          if (state.mode !== "victory") return;
+          victoryScore.textContent = state.score;
+          victoryTime.textContent = formatTime(state.timeLeft);
+          victoryMoves.textContent = state.movesLeft;
+          victoryLives.textContent = state.lives;
+          hud.classList.add("hidden");
+          objectivePanel.classList.add("hidden");
+          playHint.classList.add("hidden");
+          victoryOverlay.classList.remove("hidden");
+        }, 900);
+        updateHUD();
+        return;
+      }
+
+      state.cycle++;
       spawnPopup(state.cx, state.cy - 38, `CYCLE ${state.cycle}! +${cycleBonus}`, "#5ef2d6");
-      spawnParticles(state.cx, state.cy, "#ffd479", 28);
       spawnCycle(state.cycle);
     } else if (state.movesLeft <= 0) {
       updateHUD();
@@ -759,6 +787,19 @@
     levelIntroOverlay.classList.remove("hidden");
   });
   document.getElementById("beginLevelBtn").addEventListener("click", startGame);
+  document.getElementById("continueLevel2Btn").addEventListener("click", () => {
+    victoryOverlay.classList.add("hidden");
+    state.portalOpen = false;
+    state.cycle = 2;
+    state.mode = "playing";
+    state.timeLeft = 120;
+    state.pulseCharge = 100;
+    hud.classList.remove("hidden");
+    objectivePanel.classList.remove("hidden");
+    playHint.classList.remove("hidden");
+    spawnCycle(2);
+    lastTime = performance.now();
+  });
   document.getElementById("instructionsBtn").addEventListener("click", () => {
     titleOverlay.classList.add("hidden");
     instructionsOverlay.classList.remove("hidden");

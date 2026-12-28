@@ -172,6 +172,11 @@
         state.alignDiff || Math.PI
       );
 
+      // 8c. Glowing sky portal when Level 1 objectives are completed
+      if (state.portalOpen) {
+        this._drawSkyPortal(ctx, cx, cy, radius * 0.42, time);
+      }
+
       // 4. Pulse shockwave rings
       for (const wave of state.pulseWaves) {
         ctx.save();
@@ -626,6 +631,51 @@
       ctx.stroke();
 
       ctx.restore();
+      ctx.restore();
+    }
+
+    _drawSkyPortal(ctx, cx, cy, r, time) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      const pulse = 1 + 0.08 * Math.sin(time * 4.5);
+      const portalR = r * pulse;
+
+      // Outer sky-portal glow
+      const halo = ctx.createRadialGradient(0, 0, portalR * 0.1, 0, 0, portalR * 2.1);
+      halo.addColorStop(0, "rgba(180, 255, 245, 0.92)");
+      halo.addColorStop(0.35, "rgba(94, 242, 214, 0.55)");
+      halo.addColorStop(0.68, "rgba(176, 136, 249, 0.32)");
+      halo.addColorStop(1, "rgba(16, 12, 48, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, portalR * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swirling energy rings
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.rotate(time * (1.8 + i * 0.7) * (i % 2 === 0 ? 1 : -1));
+        ctx.strokeStyle = i === 1 ? "rgba(255, 212, 121, 0.85)" : "rgba(140, 255, 240, 0.85)";
+        ctx.lineWidth = 2.4 - i * 0.4;
+        ctx.shadowColor = i === 1 ? "#ffd479" : "#5ef2d6";
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(0, 0, portalR * (0.95 - i * 0.22), 0, Math.PI * 1.45);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Luminous portal core
+      const core = ctx.createRadialGradient(0, 0, 2, 0, 0, portalR * 0.65);
+      core.addColorStop(0, "#ffffff");
+      core.addColorStop(0.55, "#7af6e4");
+      core.addColorStop(1, "rgba(155, 110, 255, 0.2)");
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(0, 0, portalR * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     }
 
