@@ -75,6 +75,7 @@
     pulseCharge: 100,
     vitality: 100,
     lives: 3,
+    maxLives: 3,
     movesLeft: 10,
     wheelMovesSpent: 0,
     rotationAccum: 0,
@@ -153,6 +154,8 @@
     if (cycleNum === 1) {
       // Beginner-friendly Level 1: 120s countdown, 3 lives, 4-spore constellation + 1 dormant obstacle
       state.timeLeft = 120;
+      state.maxLives = 3;
+      state.lives = 3;
       state.movesLeft = 10;
       state.targetAngle = state.ringAngle + 0.55;
       const lvl1Angles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
@@ -189,8 +192,10 @@
     }
 
     if (cycleNum === 2) {
-      // Level 2: Deeper subterranean grove with two split constellation lanes & 3 dormant obstacles
-      state.timeLeft = 120;
+      // Level 2: 90s countdown, 2 lives, two split constellation lanes & 3 dormant obstacles
+      state.timeLeft = 90;
+      state.maxLives = 2;
+      state.lives = 2;
       state.movesLeft = 12;
       state.targetAngle = state.ringAngle - 0.85;
       // Inner lane (3 spores)
@@ -437,7 +442,8 @@
     levelNameEl.textContent = LEVEL_NAMES[(state.cycle - 1) % LEVEL_NAMES.length];
     timerEl.textContent = formatTime(state.timeLeft);
     timerEl.style.color = state.timeLeft <= 20 ? "#ff6b8b" : "";
-    livesEl.textContent = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
+    livesEl.textContent =
+      "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, state.maxLives - state.lives));
     movesEl.textContent = state.movesLeft;
     scoreEl.textContent = state.score;
     nodesEl.textContent = `${connected}/${total}`;
@@ -851,7 +857,6 @@
     state.portalOpen = false;
     state.cycle = 2;
     state.mode = "playing";
-    state.timeLeft = 120;
     state.pulseCharge = 100;
     hud.classList.remove("hidden");
     objectivePanel.classList.remove("hidden");
