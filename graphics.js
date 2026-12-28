@@ -150,7 +150,16 @@
       this._drawPlanisphere(ctx, cx, cy, radius, state.ringAngle, time);
 
       // 8b. Circular star-wheel mask with multiple rotating rings & constellation symbols
-      this._drawStarWheelMask(ctx, cx, cy, radius, state.ringAngle, time);
+      this._drawStarWheelMask(
+        ctx,
+        cx,
+        cy,
+        radius,
+        state.ringAngle,
+        time,
+        state.wheelFeedback || 0,
+        state.wheelVelocity || 0
+      );
 
       // 4. Pulse shockwave rings
       for (const wave of state.pulseWaves) {
@@ -608,7 +617,7 @@
       ctx.restore();
     }
 
-    _drawStarWheelMask(ctx, cx, cy, radius, angle, time) {
+    _drawStarWheelMask(ctx, cx, cy, radius, angle, time, feedback = 0, velocity = 0) {
       ctx.save();
       ctx.translate(cx, cy);
 
@@ -623,17 +632,17 @@
       ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
       const maskGrad = ctx.createRadialGradient(0, 0, innerR, 0, 0, outerR);
       maskGrad.addColorStop(0, "rgba(20, 14, 52, 0.72)");
-      maskGrad.addColorStop(0.5, "rgba(38, 22, 86, 0.62)");
+      maskGrad.addColorStop(0.5, `rgba(38, 22, 86, ${(0.62 + feedback * 0.16).toFixed(3)})`);
       maskGrad.addColorStop(1, "rgba(12, 8, 34, 0.85)");
       ctx.fillStyle = maskGrad;
       ctx.fill();
       ctx.restore();
 
-      // 2. Glowing outer & inner mask borders
+      // 2. Glowing outer & inner mask borders (intensify while rotating)
       [
-        { r: outerR, color: "rgba(212, 176, 106, 0.9)", width: 2.2, glow: "#d4b06a", blur: 16 },
-        { r: midR, color: "rgba(176, 136, 249, 0.55)", width: 1.2, glow: "#b088f9", blur: 10 },
-        { r: innerR, color: "rgba(94, 242, 214, 0.72)", width: 1.8, glow: "#5ef2d6", blur: 12 },
+        { r: outerR, color: feedback > 0.1 ? "rgba(255, 224, 152, 0.98)" : "rgba(212, 176, 106, 0.9)", width: 2.2 + feedback * 1.1, glow: "#d4b06a", blur: 16 + feedback * 14 },
+        { r: midR, color: `rgba(176, 136, 249, ${(0.55 + feedback * 0.35).toFixed(3)})`, width: 1.2 + feedback * 0.6, glow: "#b088f9", blur: 10 + feedback * 10 },
+        { r: innerR, color: feedback > 0.1 ? "rgba(140, 255, 232, 0.95)" : "rgba(94, 242, 214, 0.72)", width: 1.8 + feedback * 0.9, glow: "#5ef2d6", blur: 12 + feedback * 12 },
       ].forEach((b) => {
         ctx.save();
         ctx.strokeStyle = b.color;
@@ -645,6 +654,25 @@
         ctx.stroke();
         ctx.restore();
       });
+
+      // 2b. Directional motion arcs when the wheel is actively rotating
+      if (feedback > 0.06) {
+        const dir = velocity >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(94, 242, 214, ${(feedback * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = "#5ef2d6";
+        ctx.shadowBlur = 14;
+        for (let i = 0; i < 4; i++) {
+          const base = angle + (i * Math.PI) / 2;
+          const start = dir > 0 ? base - 0.36 * feedback : base;
+          const end = dir > 0 ? base : base + 0.36 * feedback;
+          ctx.beginPath();
+          ctx.arc(0, 0, outerR + 6, start, end);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       // 3. Counter-rotating mid star-pattern ring
       ctx.save();

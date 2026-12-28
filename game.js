@@ -50,6 +50,8 @@
     planisphereRadius: 240,
     maxLinkDistance: 210,
     ringAngle: 0,
+    wheelVelocity: 0,
+    wheelFeedback: 0,
     score: 0,
     bestScore: parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0,
     cycle: 1,
@@ -75,6 +77,10 @@
       hoverNode: null,
       x: 0,
       y: 0,
+    },
+    wheelDrag: {
+      active: false,
+      lastAngle: 0,
     },
   };
 
@@ -372,16 +378,28 @@
 
     state.runTimer += dt;
 
-    // Keyboard ring rotation
-    const rotSpeed = 1.15;
-    if (state.keys["ArrowLeft"] || state.keys["KeyA"]) {
-      state.ringAngle -= rotSpeed * dt;
+    // Smooth keyboard ring rotation with acceleration, damping & clamped max speed
+    const maxSpeed = 1.65;
+    const accel = 5.4;
+    let inputDir = 0;
+    if (state.keys["ArrowLeft"] || state.keys["KeyA"]) inputDir -= 1;
+    if (state.keys["ArrowRight"] || state.keys["KeyD"]) inputDir += 1;
+
+    if (inputDir !== 0) {
+      state.wheelVelocity += inputDir * accel * dt;
+    } else if (!state.wheelDrag.active) {
+      // Smooth exponential damping when no input is held
+      state.wheelVelocity *= Math.exp(-6.5 * dt);
+      if (Math.abs(state.wheelVelocity) < 0.005) state.wheelVelocity = 0;
     }
-    if (state.keys["ArrowRight"] || state.keys["KeyD"]) {
-      state.ringAngle += rotSpeed * dt;
-    }
-    // Very slow natural celestial drift
-    state.ringAngle += dt * 0.045;
+
+    // Clamp rotation speed to prevent uncontrolled spinning
+    state.wheelVelocity = Math.max(-maxSpeed, Math.min(maxSpeed, state.wheelVelocity));
+    state.ringAngle += (state.wheelVelocity + 0.032) * dt;
+
+    // Visual feedback intensity driven by angular speed
+    const targetFeedback = Math.min(1, Math.abs(state.wheelVelocity) / 0.85);
+    state.wheelFeedback += (targetFeedback - state.wheelFeedback) * Math.min(1, dt * 10);
     updateNodePositions();
 
     // Combo decay
