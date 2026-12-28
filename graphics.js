@@ -880,6 +880,47 @@
         ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      } else if (node.isHazard) {
+        // Dormant spore obstacle with glowing warning halo & caution ring
+        const warn = 0.65 + 0.35 * Math.sin(time * 5.2 + node.phase);
+        const halo = r * 2.2 + pulse;
+        const g = ctx.createRadialGradient(node.x, node.y, 2, node.x, node.y, halo);
+        g.addColorStop(0, `rgba(255, 76, 112, ${(0.8 * warn).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(176, 40, 120, ${(0.3 * warn).toFixed(3)})`);
+        g.addColorStop(1, "rgba(255, 76, 112, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, halo, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dashed warning ring
+        ctx.strokeStyle = `rgba(255, 94, 120, ${(node.triggered ? 0.25 : 0.72 * warn).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Spiky dormant spore core
+        ctx.translate(node.x, node.y);
+        ctx.rotate(time * 0.6 + node.phase);
+        ctx.fillStyle = node.triggered ? "#5c2638" : "#ff4d72";
+        ctx.shadowColor = "#ff4d72";
+        ctx.shadowBlur = node.triggered ? 4 : 16;
+        ctx.beginPath();
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const rad = i % 2 === 0 ? r * 1.1 : r * 0.58;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#2b0714";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
       } else if (node.connected) {
         // Connected glowing spore
         ctx.shadowColor = "#5ef2d6";

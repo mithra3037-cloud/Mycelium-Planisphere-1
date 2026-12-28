@@ -146,12 +146,32 @@
       state.nodes.push({
         id: i + 1,
         isCore: false,
+        isHazard: false,
         connected: false,
         angle: baseAngle,
         distRatio,
         x: 0,
         y: 0,
         radius: 9.5,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // Spawn dormant spore obstacle(s) at hyphae dead-end positions
+    const hazardCount = Math.min(1 + Math.floor(cycleNum / 2), 3);
+    for (let h = 0; h < hazardCount; h++) {
+      const hAngle = ((h + 0.5) / hazardCount) * Math.PI * 2 + Math.random() * 0.4;
+      state.nodes.push({
+        id: sporeCount + h + 1,
+        isCore: false,
+        isHazard: true,
+        triggered: false,
+        connected: false,
+        angle: hAngle,
+        distRatio: 0.76 + (h % 2) * 0.08,
+        x: 0,
+        y: 0,
+        radius: 10.5,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -274,13 +294,17 @@
   function getConnectedCount() {
     let count = 0;
     for (const n of state.nodes) {
-      if (!n.isCore && n.connected) count++;
+      if (!n.isCore && !n.isHazard && n.connected) count++;
     }
     return count;
   }
 
   function getTotalSpores() {
-    return Math.max(0, state.nodes.length - 1);
+    let count = 0;
+    for (const n of state.nodes) {
+      if (!n.isCore && !n.isHazard) count++;
+    }
+    return count;
   }
 
   function formatTime(sec) {
@@ -317,6 +341,26 @@
     const dist = Math.hypot(toNode.x - fromNode.x, toNode.y - fromNode.y);
     if (dist > state.maxLinkDistance) {
       spawnPopup(toNode.x, toNode.y - 16, "Too far", "#ff8a9b");
+      return;
+    }
+
+    // Dormant spore obstacle penalty
+    if (toNode.isHazard) {
+      if (toNode.triggered) return;
+      toNode.triggered = true;
+      state.lives--;
+      state.movesLeft = Math.max(0, state.movesLeft - 1);
+      state.combo = 0;
+      sound.playHit();
+      spawnParticles(toNode.x, toNode.y, "#ff5e78", 22);
+      spawnPopup(toNode.x, toNode.y - 18, "-1 LIFE · SPORE TRAP!", "#ff5e78");
+      if (state.lives <= 0) {
+        state.lives = 0;
+        updateHUD();
+        endGame();
+        return;
+      }
+      updateHUD();
       return;
     }
 
