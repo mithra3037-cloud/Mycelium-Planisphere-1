@@ -65,6 +65,8 @@
     vitality: 100,
     lives: 3,
     movesLeft: 10,
+    wheelMovesSpent: 0,
+    rotationAccum: 0,
     runTimer: 0,
     blightTimer: 0,
     nodes: [],
@@ -134,6 +136,8 @@
 
     const sporeCount = Math.min(5 + cycleNum, 11);
     state.movesLeft = sporeCount + 4;
+    state.wheelMovesSpent = 0;
+    state.rotationAccum = 0;
     state.aligned = false;
     state.targetAngle = (Math.random() * 1.4 + 0.5) * (Math.random() > 0.5 ? 1 : -1) + state.ringAngle;
     for (let i = 0; i < sporeCount; i++) {
@@ -383,12 +387,14 @@
 
     state.runTimer += dt;
 
-    // Smooth keyboard ring rotation with acceleration, damping & clamped max speed
+    // Smooth keyboard ring rotation (blocked when move budget reaches zero)
     const maxSpeed = 1.65;
     const accel = 5.4;
     let inputDir = 0;
-    if (state.keys["ArrowLeft"] || state.keys["KeyA"]) inputDir -= 1;
-    if (state.keys["ArrowRight"] || state.keys["KeyD"]) inputDir += 1;
+    if (state.movesLeft > 0) {
+      if (state.keys["ArrowLeft"] || state.keys["KeyA"]) inputDir -= 1;
+      if (state.keys["ArrowRight"] || state.keys["KeyD"]) inputDir += 1;
+    }
 
     if (inputDir !== 0) {
       state.wheelVelocity += inputDir * accel * dt;
@@ -399,14 +405,31 @@
     }
 
     // Clamp rotation speed to prevent uncontrolled spinning
-    state.wheelVelocity = Math.max(-maxSpeed, Math.min(maxSpeed, state.wheelVelocity));
-    state.ringAngle += (state.wheelVelocity + 0.032) * dt;
+    if (state.movesLeft <= 0) {
+      state.wheelVelocity = 0;
+      state.wheelDrag.active = false;
+    } else {
+      state.wheelVelocity = Math.max(-maxSpeed, Math.min(maxSpeed, state.wheelVelocity));
+    }
+
+    const playerStep = state.wheelVelocity * dt;
+    state.ringAngle += playerStep + (state.movesLeft > 0 ? 0.032 * dt : 0);
+
+    // Spend 1 move per valid rotation increment (~0.45 rad)
+    if (Math.abs(playerStep) > 0.0001 && !state.aligned && state.movesLeft > 0) {
+      state.rotationAccum += Math.abs(playerStep);
+      if (state.rotationAccum >= 0.45) {
+        state.rotationAccum -= 0.45;
+        state.movesLeft = Math.max(0, state.movesLeft - 1);
+        state.wheelMovesSpent++;
+      }
+    }
 
     // Visual feedback intensity driven by angular speed
     const targetFeedback = Math.min(1, Math.abs(state.wheelVelocity) / 0.85);
     state.wheelFeedback += (targetFeedback - state.wheelFeedback) * Math.min(1, dt * 10);
 
-    // Constellation alignment matching system
+    // Constellation alignment matching system (refunds spent wheel moves on exact match)
     let diff = (state.ringAngle - state.targetAngle) % (Math.PI * 2);
     if (diff > Math.PI) diff -= Math.PI * 2;
     if (diff < -Math.PI) diff += Math.PI * 2;
@@ -414,13 +437,19 @@
 
     if (!state.aligned && state.alignDiff <= 0.14) {
       state.aligned = true;
+      const refunded = state.wheelMovesSpent;
+      state.movesLeft += refunded;
+      state.wheelMovesSpent = 0;
+      state.rotationAccum = 0;
+
       const bonus = 300 * state.cycle;
       state.score += bonus;
       state.pulseCharge = 100;
       state.pulseWaves.push({ r: state.planisphereRadius * 0.4, alpha: 1 });
       sound.playCycleComplete();
       spawnParticles(state.cx, state.cy, "#ffd479", 30);
-      spawnPopup(state.cx, state.cy - state.planisphereRadius * 0.5, `MATCH! +${bonus}`, "#ffd479");
+      const refundText = refunded > 0 ? ` (+${refunded} MOVES)` : "";
+      spawnPopup(state.cx, state.cy - state.planisphereRadius * 0.5, `MATCH! +${bonus}${refundText}`, "#ffd479");
     }
 
     updateNodePositions();
@@ -539,6 +568,10 @@
       (distFromCenter >= state.planisphereRadius * 0.86 &&
         distFromCenter <= state.planisphereRadius * 1.24)
     ) {
+      if (state.movesLeft <= 0) {
+        spawnPopup(state.cx, state.cy - 24, "No moves left", "#ff8a9b");
+        return;
+      }
       state.wheelDrag.active = true;
       state.wheelDrag.lastAngle = Math.atan2(pos.y - state.cy, pos.x - state.cx);
       state.wheelVelocity = 0;
@@ -566,6 +599,10 @@
   canvas.addEventListener("wheel", (e) => {
     if (state.mode !== "playing") return;
     e.preventDefault();
+    if (state.movesLeft <= 0) {
+      spawnPopup(state.cx, state.cy - 24, "No moves left", "#ff8a9b");
+      return;
+    }
     const dir = Math.sign(e.deltaY);
     state.wheelVelocity = Math.max(-1.65, Math.min(1.65, state.wheelVelocity + dir * 0.42));
   }, { passive: false });
