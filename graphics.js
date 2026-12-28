@@ -413,7 +413,7 @@
 
         ctx.save();
         ctx.translate(m.x, m.y);
-        ctx.rotate(m.tilt);
+        ctx.rotate(m.tilt + Math.sin(time * 0.9 + i * 1.1) * 0.035);
 
         // Stem
         ctx.strokeStyle = "#3a2e68";
