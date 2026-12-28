@@ -175,7 +175,9 @@
         state.wheelVelocity || 0,
         state.targetAngle || 0,
         Boolean(state.aligned),
-        state.alignDiff || Math.PI
+        state.alignDiff || Math.PI,
+        state.cycle === 2 ? state.targetAngle2 : null,
+        Boolean(state.aligned2)
       );
 
       // 8c. Glowing sky portal when Level 1 objectives are completed
@@ -696,7 +698,9 @@
       velocity = 0,
       targetAngle = 0,
       aligned = false,
-      alignDiff = Math.PI
+      alignDiff = Math.PI,
+      targetAngle2 = null,
+      aligned2 = false
     ) {
       ctx.save();
       ctx.translate(cx, cy);
@@ -847,6 +851,31 @@
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+
+      // Secondary target beacon for Level 2 dual-lane matching
+      if (targetAngle2 !== null) {
+        const marker2Color = aligned2 ? "#5ef2d6" : "#b088f9";
+        ctx.save();
+        ctx.rotate(targetAngle2);
+        ctx.strokeStyle = marker2Color;
+        ctx.fillStyle = marker2Color;
+        ctx.shadowColor = marker2Color;
+        ctx.shadowBlur = aligned2 ? 24 : 14;
+        ctx.lineWidth = aligned2 ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.88, -0.1, 0.1);
+        ctx.stroke();
+
+        ctx.translate(radius * 0.88, 0);
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(0, -5);
+        ctx.lineTo(-6, 0);
+        ctx.lineTo(0, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Fixed top indicator showing current wheel pointer
       ctx.save();

@@ -61,9 +61,12 @@
     maxLinkDistance: 210,
     ringAngle: 0,
     targetAngle: 0,
+    targetAngle2: 0,
     aligned: false,
+    aligned2: false,
     portalOpen: false,
     alignDiff: Math.PI,
+    alignDiff2: Math.PI,
     wheelVelocity: 0,
     wheelFeedback: 0,
     score: 0,
@@ -197,7 +200,9 @@
       state.maxLives = 2;
       state.lives = 2;
       state.movesLeft = 12;
+      state.aligned2 = false;
       state.targetAngle = state.ringAngle - 0.85;
+      state.targetAngle2 = state.ringAngle + 1.05;
       // Inner lane (3 spores)
       const innerAngles = [-Math.PI * 0.6, 0, Math.PI * 0.6];
       innerAngles.forEach((baseAngle, i) => {
@@ -455,8 +460,17 @@
     objSporesEl.classList.toggle("done", sporesDone);
     objSporesEl.firstChild.textContent = sporesDone ? "✓ Link Spores " : "○ Link Spores ";
 
-    objMatchEl.classList.toggle("done", state.aligned);
-    objMatchEl.textContent = state.aligned ? "✓ Align Star Wheel (Matched!)" : "○ Align Star Wheel";
+    const bothMatched = state.cycle === 2 ? state.aligned && state.aligned2 : state.aligned;
+    const matchCount = (state.aligned ? 1 : 0) + (state.cycle === 2 && state.aligned2 ? 1 : 0);
+    objMatchEl.classList.toggle("done", bothMatched);
+    objMatchEl.textContent =
+      state.cycle === 2
+        ? bothMatched
+          ? "✓ Align Both Lanes (2/2)"
+          : `○ Align Both Lanes (${matchCount}/2)`
+        : state.aligned
+          ? "✓ Align Star Wheel (Matched!)"
+          : "○ Align Star Wheel";
 
     if (state.combo > 1) {
       comboBadge.textContent = `x${state.combo}`;
@@ -618,7 +632,8 @@
     state.ringAngle += playerStep + (state.movesLeft > 0 ? 0.032 * dt : 0);
 
     // Spend 1 move per valid rotation increment (~0.45 rad)
-    if (Math.abs(playerStep) > 0.0001 && !state.aligned && state.movesLeft > 0) {
+    const allTargetsAligned = state.cycle === 2 ? state.aligned && state.aligned2 : state.aligned;
+    if (Math.abs(playerStep) > 0.0001 && !allTargetsAligned && state.movesLeft > 0) {
       state.rotationAccum += Math.abs(playerStep);
       if (state.rotationAccum >= 0.45) {
         state.rotationAccum -= 0.45;
@@ -631,7 +646,7 @@
     const targetFeedback = Math.min(1, Math.abs(state.wheelVelocity) / 0.85);
     state.wheelFeedback += (targetFeedback - state.wheelFeedback) * Math.min(1, dt * 10);
 
-    // Constellation alignment matching system (refunds spent wheel moves on exact match)
+    // Constellation alignment matching system (single on L1, dual-target on L2)
     let diff = (state.ringAngle - state.targetAngle) % (Math.PI * 2);
     if (diff > Math.PI) diff -= Math.PI * 2;
     if (diff < -Math.PI) diff += Math.PI * 2;
@@ -649,9 +664,34 @@
       state.pulseCharge = 100;
       state.pulseWaves.push({ r: state.planisphereRadius * 0.4, alpha: 1 });
       sound.playCycleComplete();
-      spawnParticles(state.cx, state.cy, "#ffd479", 30);
+      spawnParticles(state.cx, state.cy, "#ffd479", 28);
       const refundText = refunded > 0 ? ` (+${refunded} MOVES)` : "";
-      spawnPopup(state.cx, state.cy - state.planisphereRadius * 0.5, `MATCH! +${bonus}${refundText}`, "#ffd479");
+      const label = state.cycle === 2 ? `LANE 1 MATCH! +${bonus}` : `MATCH! +${bonus}`;
+      spawnPopup(state.cx, state.cy - state.planisphereRadius * 0.5, `${label}${refundText}`, "#ffd479");
+    }
+
+    if (state.cycle === 2) {
+      let diff2 = (state.ringAngle - state.targetAngle2) % (Math.PI * 2);
+      if (diff2 > Math.PI) diff2 -= Math.PI * 2;
+      if (diff2 < -Math.PI) diff2 += Math.PI * 2;
+      state.alignDiff2 = Math.abs(diff2);
+
+      if (!state.aligned2 && state.alignDiff2 <= 0.14) {
+        state.aligned2 = true;
+        const refunded2 = state.wheelMovesSpent;
+        state.movesLeft += refunded2;
+        state.wheelMovesSpent = 0;
+        state.rotationAccum = 0;
+
+        const bonus2 = 400;
+        state.score += bonus2;
+        state.pulseCharge = 100;
+        state.pulseWaves.push({ r: state.planisphereRadius * 0.55, alpha: 1 });
+        sound.playCycleComplete();
+        spawnParticles(state.cx, state.cy, "#5ef2d6", 32);
+        const refundText2 = refunded2 > 0 ? ` (+${refunded2} MOVES)` : "";
+        spawnPopup(state.cx, state.cy - state.planisphereRadius * 0.5, `LANE 2 MATCH! +${bonus2}${refundText2}`, "#5ef2d6");
+      }
     }
 
     updateNodePositions();
