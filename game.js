@@ -3,19 +3,33 @@
 (function () {
   const BEST_KEY = "mycelium_planisphere_best_v1";
 
+  const LEVEL_NAMES = [
+    "I. Spore Awakening",
+    "II. Amethyst Meridian",
+    "III. Veil of Hyphae",
+    "IV. Astral Rootwork",
+    "V. Violet Zenith",
+    "VI. Crown of Spores",
+    "VII. Celestial Grove",
+  ];
+
   const canvas = document.getElementById("gameCanvas");
   const hud = document.getElementById("hud");
   const playHint = document.getElementById("playHint");
+  const levelNameEl = document.getElementById("levelNameValue");
+  const timerEl = document.getElementById("timerValue");
+  const livesEl = document.getElementById("livesValue");
+  const movesEl = document.getElementById("movesValue");
   const scoreEl = document.getElementById("scoreValue");
-  const cycleEl = document.getElementById("cycleValue");
   const nodesEl = document.getElementById("nodesValue");
-  const pulseFill = document.getElementById("pulseFill");
-  const vitalityFill = document.getElementById("vitalityFill");
+  const constellationFill = document.getElementById("constellationFill");
   const comboBadge = document.getElementById("comboBadge");
   const muteBtn = document.getElementById("muteBtn");
   const pauseBtn = document.getElementById("pauseBtn");
 
   const titleOverlay = document.getElementById("titleOverlay");
+  const instructionsOverlay = document.getElementById("instructionsOverlay");
+  const exitOverlay = document.getElementById("exitOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const bestScoreTitle = document.getElementById("bestScoreTitle");

@@ -10,39 +10,41 @@
   <div id="app">
     <canvas id="gameCanvas" aria-label="Mycelium Planisphere game canvas"></canvas>
 
-    <!-- Minimal top HUD -->
+    <!-- Glowing Gameplay HUD -->
     <header id="hud" class="hud hidden">
-      <div class="hud-group">
+      <div class="hud-panel">
+        <div class="hud-stat">
+          <span class="hud-label">LEVEL</span>
+          <span id="levelNameValue" class="hud-value hud-level">I. Spore Awakening</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">TIMER</span>
+          <span id="timerValue" class="hud-value">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-center">
+        <div class="hud-stat">
+          <span class="hud-label">LIVES</span>
+          <span id="livesValue" class="hud-value hud-lives" aria-label="Lives">♥♥♥</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">MOVES</span>
+          <span id="movesValue" class="hud-value">12</span>
+        </div>
+        <div class="meter-wrap" title="Constellation Progress">
+          <span class="hud-label">CONSTELLATION <span id="nodesValue">0/6</span></span>
+          <div class="meter-bar">
+            <div id="constellationFill" class="meter-fill pulse-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-actions">
         <div class="hud-stat">
           <span class="hud-label">SCORE</span>
           <span id="scoreValue" class="hud-value">0</span>
         </div>
-        <div class="hud-stat">
-          <span class="hud-label">CYCLE</span>
-          <span id="cycleValue" class="hud-value">1</span>
-        </div>
-        <div class="hud-stat">
-          <span class="hud-label">NODES</span>
-          <span id="nodesValue" class="hud-value">0/6</span>
-        </div>
-      </div>
-
-      <div class="hud-center">
-        <div class="meter-wrap" title="Bioluminescence Pulse (Space)">
-          <span class="hud-label">PULSE</span>
-          <div class="meter-bar">
-            <div id="pulseFill" class="meter-fill pulse-fill"></div>
-          </div>
-        </div>
-        <div class="meter-wrap" title="Network Vitality">
-          <span class="hud-label">VITALITY</span>
-          <div class="meter-bar">
-            <div id="vitalityFill" class="meter-fill vitality-fill"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="hud-group hud-actions">
         <span id="comboBadge" class="combo-badge hidden">x1</span>
         <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
         <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">⏸</button>
@@ -54,19 +56,44 @@
       Drag from any lit node to link spores &nbsp;•&nbsp; A/D or ←/→ to rotate ring &nbsp;•&nbsp; Space for Pulse
     </div>
 
-    <!-- Title / Start Overlay -->
+    <!-- Main Menu Overlay -->
     <div id="titleOverlay" class="overlay">
       <div class="panel">
         <div class="crest">✦</div>
         <h1 class="title">Mycelium Planisphere</h1>
         <p class="subtitle">Weave living hyphae across a rotating celestial chart. Align nutrient spores before blight dims your network.</p>
+        <div class="menu-buttons">
+          <button id="startBtn" class="primary-btn menu-btn" type="button">Play</button>
+          <button id="instructionsBtn" class="secondary-btn menu-btn" type="button">Instructions</button>
+          <button id="exitBtn" class="secondary-btn menu-btn danger-outline" type="button">Exit</button>
+        </div>
+        <div class="best-line">Best Score: <span id="bestScoreTitle">0</span></div>
+      </div>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="instructionsOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="crest">✧</div>
+        <h2 class="title-sm">How to Play</h2>
         <ul class="instructions">
           <li><strong>Drag</strong> from the glowing core (or any linked node) to a <em>spore</em> to extend a tendril.</li>
-          <li><strong>Rotate</strong> the planisphere ring with <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to line up distant constellations.</li>
-          <li><strong>Pulse</strong> with <kbd>Space</kbd> when charged to repel creeping blight spores.</li>
+          <li><strong>Rotate</strong> the planisphere ring with <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to bring distant stars within reach.</li>
+          <li><strong>Pulse</strong> with <kbd>Space</kbd> when charged to clear creeping blight spores.</li>
+          <li><strong>Moves &amp; Lives:</strong> Complete each constellation before running out of moves or losing all 3 lives.</li>
+          <li><strong>Shortcuts:</strong> <kbd>P</kbd>/<kbd>Esc</kbd> Pause &nbsp;•&nbsp; <kbd>M</kbd> Mute &nbsp;•&nbsp; <kbd>R</kbd> Restart.</li>
         </ul>
-        <button id="startBtn" class="primary-btn" type="button">Begin Weaving</button>
-        <div class="best-line">Best Score: <span id="bestScoreTitle">0</span></div>
+        <button id="backToMenuBtn" class="primary-btn" type="button">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Exit Overlay -->
+    <div id="exitOverlay" class="overlay hidden">
+      <div class="panel compact">
+        <div class="crest muted">✦</div>
+        <h2 class="title-sm">Until Next Cycle</h2>
+        <p class="subtitle">The mycelium rests beneath the violet stones. You may close this tab or return to the grove.</p>
+        <button id="returnMenuBtn" class="primary-btn" type="button">Return to Menu</button>
       </div>
     </div>
 
