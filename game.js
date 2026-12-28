@@ -41,6 +41,11 @@
   const victoryTime = document.getElementById("victoryTime");
   const victoryMoves = document.getElementById("victoryMoves");
   const victoryLives = document.getElementById("victoryLives");
+  const victory2Overlay = document.getElementById("victory2Overlay");
+  const victory2Score = document.getElementById("victory2Score");
+  const victory2Time = document.getElementById("victory2Time");
+  const victory2Moves = document.getElementById("victory2Moves");
+  const victory2Lives = document.getElementById("victory2Lives");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const bestScoreTitle = document.getElementById("bestScoreTitle");
   const finalScore = document.getElementById("finalScore");
@@ -82,6 +87,8 @@
     movesLeft: 10,
     wheelMovesSpent: 0,
     rotationAccum: 0,
+    sporeCycleTimer: 0,
+    activeHazardSlot: 0,
     timeLeft: 120,
     runTimer: 0,
     blightTimer: 0,
@@ -531,7 +538,8 @@
     spawnPopup(toNode.x, toNode.y - 16, `+${pts}`, "#ffd479");
 
     // Check cycle completion
-    if (getConnectedCount() >= getTotalSpores()) {
+    const lanesReady = state.cycle === 2 ? state.aligned && state.aligned2 : true;
+    if (getConnectedCount() >= getTotalSpores() && lanesReady) {
       const cycleBonus = 250 * state.cycle;
       state.score += cycleBonus;
       state.pulseCharge = 100;
@@ -553,6 +561,26 @@
           objectivePanel.classList.add("hidden");
           playHint.classList.add("hidden");
           victoryOverlay.classList.remove("hidden");
+        }, 900);
+        updateHUD();
+        return;
+      }
+
+      if (state.cycle === 2) {
+        // Open final sky portal & show Level 2 Victory screen
+        state.portalOpen = true;
+        state.mode = "victory";
+        spawnPopup(state.cx, state.cy - 44, "FINAL PORTAL OPENED!", "#ffd479");
+        setTimeout(() => {
+          if (state.mode !== "victory") return;
+          victory2Score.textContent = state.score;
+          victory2Time.textContent = formatTime(state.timeLeft);
+          victory2Moves.textContent = state.movesLeft;
+          victory2Lives.textContent = state.lives;
+          hud.classList.add("hidden");
+          objectivePanel.classList.add("hidden");
+          playHint.classList.add("hidden");
+          victory2Overlay.classList.remove("hidden");
         }, 900);
         updateHUD();
         return;
@@ -708,6 +736,24 @@
     // Passive pulse recharge
     if (state.pulseCharge < 100) {
       state.pulseCharge = Math.min(100, state.pulseCharge + dt * 6);
+    }
+
+    // Cycling spore obstacles on Level 2 shift position every 4.5s
+    if (state.cycle === 2) {
+      state.sporeCycleTimer += dt;
+      if (state.sporeCycleTimer >= 4.5) {
+        state.sporeCycleTimer = 0;
+        const hazards = state.nodes.filter((n) => n.isHazard);
+        if (hazards.length > 0) {
+          state.activeHazardSlot = (state.activeHazardSlot + 1) % hazards.length;
+          hazards.forEach((h, idx) => {
+            h.triggered = idx !== state.activeHazardSlot;
+            h.angle += 0.35;
+          });
+          const active = hazards[state.activeHazardSlot];
+          spawnParticles(active.x, active.y, "#ff5e78", 10);
+        }
+      }
     }
 
     // Spawn blights
@@ -898,11 +944,22 @@
     state.cycle = 2;
     state.mode = "playing";
     state.pulseCharge = 100;
+    state.sporeCycleTimer = 0;
+    state.activeHazardSlot = 0;
     hud.classList.remove("hidden");
     objectivePanel.classList.remove("hidden");
     playHint.classList.remove("hidden");
     spawnCycle(2);
     lastTime = performance.now();
+  });
+  document.getElementById("playAgainBtn").addEventListener("click", () => {
+    victory2Overlay.classList.add("hidden");
+    startGame();
+  });
+  document.getElementById("victoryMenuBtn").addEventListener("click", () => {
+    victory2Overlay.classList.add("hidden");
+    state.mode = "title";
+    titleOverlay.classList.remove("hidden");
   });
   document.getElementById("instructionsBtn").addEventListener("click", () => {
     titleOverlay.classList.add("hidden");
