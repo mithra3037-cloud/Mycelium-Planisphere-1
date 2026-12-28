@@ -24,6 +24,7 @@
   const nodesEl = document.getElementById("nodesValue");
   const constellationFill = document.getElementById("constellationFill");
   const comboBadge = document.getElementById("comboBadge");
+  const musicBtn = document.getElementById("musicBtn");
   const muteBtn = document.getElementById("muteBtn");
   const pauseBtn = document.getElementById("pauseBtn");
 
@@ -550,6 +551,7 @@
         // Open glowing sky portal & show Level 1 Victory screen
         state.portalOpen = true;
         state.mode = "victory";
+        sound.playPortalOpen();
         spawnPopup(state.cx, state.cy - 44, "SKY PORTAL OPENED!", "#5ef2d6");
         setTimeout(() => {
           if (state.mode !== "victory") return;
@@ -570,6 +572,7 @@
         // Open final sky portal & show Level 2 Victory screen
         state.portalOpen = true;
         state.mode = "victory";
+        sound.playPortalOpen();
         spawnPopup(state.cx, state.cy - 44, "FINAL PORTAL OPENED!", "#ffd479");
         setTimeout(() => {
           if (state.mode !== "victory") return;
@@ -660,6 +663,9 @@
     state.ringAngle += playerStep + (state.movesLeft > 0 ? 0.032 * dt : 0);
 
     // Spend 1 move per valid rotation increment (~0.45 rad)
+    if (Math.abs(playerStep) > 0.002) {
+      sound.playWheelTick();
+    }
     const allTargetsAligned = state.cycle === 2 ? state.aligned && state.aligned2 : state.aligned;
     if (Math.abs(playerStep) > 0.0001 && !allTargetsAligned && state.movesLeft > 0) {
       state.rotationAccum += Math.abs(playerStep);
@@ -981,9 +987,14 @@
   document.getElementById("restartPauseBtn").addEventListener("click", startGame);
   document.getElementById("restartBtn").addEventListener("click", startGame);
   pauseBtn.addEventListener("click", togglePause);
+  musicBtn.addEventListener("click", () => {
+    sound.init();
+    const muted = sound.toggleMusic();
+    musicBtn.style.opacity = muted ? "0.42" : "1";
+  });
   muteBtn.addEventListener("click", () => {
     sound.init();
-    const muted = sound.toggleMute();
+    const muted = sound.toggleSFX();
     muteBtn.textContent = muted ? "🔇" : "🔊";
   });
 
